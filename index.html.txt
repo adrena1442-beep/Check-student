@@ -1,0 +1,3281 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ครูรีน KRUREEN - ผู้ช่วยครูและระบบจัดการห้องเรียน</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="ครูรีน KRUREEN" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Crect x='50' y='38' width='80' height='104' rx='14' fill='none' stroke='white' stroke-width='10'/%3E%3Cpath d='M72 38h36v14H72z' fill='white'/%3E%3Cpath d='M68 82l14 14 30-30' fill='none' stroke='white' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M68 116h44' fill='none' stroke='white' stroke-width='10' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link id="favicon-link" rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Crect x='50' y='38' width='80' height='104' rx='14' fill='none' stroke='white' stroke-width='10'/%3E%3Cpath d='M72 38h36v14H72z' fill='white'/%3E%3Cpath d='M68 82l14 14 30-30' fill='none' stroke='white' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M68 116h44' fill='none' stroke='white' stroke-width='10' stroke-linecap='round'/%3E%3C/svg%3E" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .sticky-col { position: sticky; left: 0; z-index: 10; }
+    @keyframes evolvePop {
+      0% { transform: scale(0.85) rotate(-3deg); }
+      50% { transform: scale(1.12) rotate(3deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .animate-evolve { animation: evolvePop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      #workspace-container { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <div id="toast-container" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none max-w-sm"></div>
+
+  <input id="brand-logo-input" type="file" accept="image/*" onchange="handleBrandLogoUpload(event)" class="hidden" />
+  <input id="import-file-input" type="file" accept=".csv,.xlsx,.xls,.pdf,.txt" onchange="handleImportFileSelected(event)" class="hidden" />
+
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
+    <div class="px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 sm:gap-3 min-w-0">
+        <button type="button" onclick="toggleSidebar()" title="เปิด/ปิด หรือ ยุบ/ขยาย เมนูด้านข้าง"
+          class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 border border-slate-200 transition cursor-pointer shrink-0">
+          <i data-lucide="panel-left" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+        </button>
+
+        <button type="button" onclick="goHomeDashboard()" title="กลับหน้าแรก Home Dashboard"
+          class="flex items-center gap-2.5 text-left min-w-0 cursor-pointer group">
+          <span class="relative w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-200 shrink-0 overflow-hidden">
+            <img id="brand-logo-img" src="" alt="โลโก้ ครูรีน KRUREEN" class="hidden w-full h-full object-cover" />
+            <i id="brand-logo-icon" data-lucide="clipboard-check" class="w-5 h-5"></i>
+          </span>
+          <span class="truncate">
+            <span class="flex items-center gap-2">
+              <span class="font-bold text-base sm:text-lg tracking-tight text-slate-900 group-hover:text-indigo-700 transition">ครูรีน KRUREEN</span>
+              <span id="teacher-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">
+                ผู้ช่วยคุณครู
+              </span>
+            </span>
+            <span id="header-subtitle" class="block text-xs text-slate-500 truncate hidden md:block">แอปผู้ช่วยครูและจัดการชั้นเรียน • แตะเพื่อกลับหน้าแรก</span>
+          </span>
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button type="button" onclick="goHomeDashboard()"
+          class="px-2.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition cursor-pointer border ${state.viewMode === 'home' ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200'}">
+          <i data-lucide="home" class="w-4 h-4 text-indigo-600"></i>
+          <span class="hidden sm:inline">หน้าแรก</span>
+        </button>
+
+        <button type="button" onclick="openBrandLogoModal()" title="เปลี่ยนรูปโลโก้"
+          class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 border border-slate-200 text-xs font-medium flex items-center gap-1.5 transition cursor-pointer shrink-0">
+          <i data-lucide="image-plus" class="w-4 h-4 text-indigo-600"></i>
+          <span class="hidden xl:inline">เปลี่ยนรูป</span>
+        </button>
+
+        <div class="relative">
+          <select id="classroom-select" onchange="handleClassroomChange(this.value)"
+            class="appearance-none bg-slate-100 hover:bg-slate-200/70 text-slate-800 font-medium text-xs sm:text-sm rounded-xl pl-3 pr-8 py-2 border border-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition cursor-pointer max-w-[140px] sm:max-w-[220px]">
+          </select>
+          <i data-lucide="chevron-down" class="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        </div>
+
+        <button type="button" onclick="openAddClassroomModal()" title="เพิ่มห้องเรียนใหม่"
+          class="p-2 sm:px-3 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-xs sm:text-sm font-medium flex items-center gap-1.5 shadow-sm transition cursor-pointer shrink-0">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span class="hidden md:inline">เพิ่มห้อง</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="flex-1 flex relative min-h-0">
+    <div id="sidebar-backdrop" onclick="closeMobileSidebar()"
+      class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden no-print"></div>
+
+    <aside id="sidebar-nav"
+      class="fixed lg:sticky top-16 left-0 z-40 h-[calc(100vh-4rem)] bg-white border-r border-slate-200 transition-all duration-200 flex flex-col w-64 shrink-0 -translate-x-full lg:translate-x-0 no-print overflow-y-auto">
+      <div class="p-3 flex items-center justify-between border-b border-slate-100">
+        <span id="sidebar-header-label" class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1">เมนูหลัก KRUREEN</span>
+        <button type="button" onclick="toggleSidebarCollapse()" title="ย่อ/ขยาย Sidebar"
+          class="hidden lg:inline-flex p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 cursor-pointer">
+          <i id="sidebar-collapse-icon" data-lucide="chevrons-left" class="w-4 h-4"></i>
+        </button>
+        <button type="button" onclick="closeMobileSidebar()" title="ปิดเมนู"
+          class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <nav id="sidebar-menu-container" class="p-2.5 space-y-2 flex-1"></nav>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col">
+      <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 space-y-5">
+        <section id="classroom-banner-section" class="hidden bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-sm">
+          <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="goHomeDashboard()" class="px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1 cursor-pointer no-print">
+                  <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                  <span>หน้าแรก</span>
+                </button>
+                <h1 id="current-class-title" class="text-xl sm:text-2xl font-bold text-slate-900">กำลังโหลด...</h1>
+                <span id="current-class-grade" class="px-2.5 py-1 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">ม.1/2</span>
+                <span id="current-class-term" class="px-2.5 py-1 rounded-xl text-xs font-medium bg-slate-100 text-slate-600">ภาคเรียนที่ 1/2569</span>
+              </div>
+              <p id="current-class-desc" class="text-sm text-slate-500 mt-1">คลิกที่ช่องสถานะหรือคะแนนเพื่ออัปเดตได้ทันที ระบบคำนวณสรุปให้อัตโนมัติ</p>
+
+              <div class="flex flex-wrap items-center gap-2 mt-3 no-print">
+                <button type="button" onclick="openEditClassroomModal()"
+                  class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5 text-indigo-600"></i>
+                  <span>แก้ไขห้องเรียน</span>
+                </button>
+                <button type="button" onclick="confirmDeleteClassroom()"
+                  class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  <span>ลบห้องเรียน</span>
+                </button>
+              </div>
+            </div>
+
+            <div id="stats-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3 shrink-0"></div>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-slate-100 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3 no-print">
+            <div class="flex flex-wrap gap-1 p-1 rounded-2xl bg-slate-100 border border-slate-200/70 self-start">
+              <button id="tab-attendance" type="button" onclick="switchClassroomTab('attendance')"
+                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition cursor-pointer bg-white text-indigo-600 shadow-sm">
+                <i data-lucide="calendar-check-2" class="w-4 h-4"></i>
+                <span>เช็คชื่อเข้าเรียน</span>
+              </button>
+              <button id="tab-assignments" type="button" onclick="switchClassroomTab('assignments')"
+                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition cursor-pointer text-slate-600 hover:text-slate-900">
+                <i data-lucide="file-check-2" class="w-4 h-4"></i>
+                <span>เช็คงาน / คะแนน</span>
+              </button>
+              <button id="tab-summary" type="button" onclick="switchClassroomTab('summary')"
+                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition cursor-pointer text-slate-600 hover:text-slate-900">
+                <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                <span>สรุปรวม</span>
+              </button>
+              <button id="tab-assistant" type="button" onclick="switchClassroomTab('assistant')"
+                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition cursor-pointer text-slate-600 hover:text-slate-900">
+                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                <span>ผู้ช่วยครู</span>
+              </button>
+              <button id="tab-rewards" type="button" onclick="switchClassroomTab('rewards')"
+                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition cursor-pointer text-slate-600 hover:text-slate-900">
+                <i data-lucide="award" class="w-4 h-4"></i>
+                <span>KRUREEN Rewards</span>
+              </button>
+            </div>
+
+            <div id="toolbar-actions" class="flex flex-wrap items-center gap-2"></div>
+          </div>
+        </section>
+
+        <section id="search-and-data-bar" class="hidden flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3 no-print">
+          <div class="relative flex-1 max-w-md">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input id="search-input" type="text" oninput="renderCurrentView()" placeholder="ค้นหาเลขที่ รหัส หรือ ชื่อ-นามสกุลนักเรียน..."
+              class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm" />
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openAddStudentModal()"
+              class="px-3.5 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+              <i data-lucide="user-plus" class="w-4 h-4 text-indigo-600"></i>
+              <span>เพิ่มนักเรียน</span>
+            </button>
+
+            <button type="button" onclick="openImportModal()"
+              class="px-3.5 py-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+              <i data-lucide="file-up" class="w-4 h-4"></i>
+              <span>นำเข้าข้อมูล</span>
+            </button>
+
+            <button type="button" onclick="openExportModal('all')"
+              class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-sm transition cursor-pointer">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>ส่งออกข้อมูล</span>
+            </button>
+          </div>
+        </section>
+
+        <section id="workspace-container" class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden"></section>
+      </main>
+
+      <footer class="bg-white border-t border-slate-200 py-4 mt-8 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+          <span>ครูรีน KRUREEN • ผู้ช่วยครู จัดการชั้นเรียน ข้อตกลงรางวัล และตัวละครมอนสเตอร์</span>
+          <span>บันทึกข้อมูลอัตโนมัติในเบราว์เซอร์ (LocalStorage)</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Confirm Dialog -->
+  <div id="modal-confirm" class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+      <div class="flex items-start gap-3">
+        <div id="confirm-icon-box" class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0 flex-1">
+          <h3 id="confirm-title" class="text-base sm:text-lg font-bold text-slate-900">ยืนยันการดำเนินการ</h3>
+          <p id="confirm-message" class="text-xs sm:text-sm text-slate-600 mt-1 whitespace-pre-line"></p>
+        </div>
+      </div>
+      <div class="pt-2 flex justify-end gap-2">
+        <button type="button" onclick="resolveConfirm(false)" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">ยกเลิก</button>
+        <button id="confirm-ok-btn" type="button" onclick="resolveConfirm(true)" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm cursor-pointer">ยืนยัน</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Brand Logo Modal -->
+  <div id="modal-brand-logo" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">เปลี่ยนรูปโลโก้ ครูรีน KRUREEN</h3>
+        <button type="button" onclick="closeModal('modal-brand-logo')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="flex flex-col items-center gap-3 py-2">
+        <div class="w-24 h-24 rounded-3xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md overflow-hidden border border-slate-200">
+          <img id="preview-brand-logo-img" src="" alt="ตัวอย่างโลโก้" class="hidden w-full h-full object-cover" />
+          <i id="preview-brand-logo-icon" data-lucide="clipboard-check" class="w-10 h-10"></i>
+        </div>
+        <p class="text-xs text-slate-500 text-center">เลือกรูปจากเครื่อง แล้วกด "เพิ่มไปยังหน้าจอโฮม" บน Safari อีกครั้งเพื่อให้ไอคอนหน้าโฮมเปลี่ยนตาม</p>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <button type="button" onclick="resetBrandLogo()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 cursor-pointer">ใช้ไอคอนเริ่มต้น</button>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="closeModal('modal-brand-logo')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">ปิด</button>
+          <button type="button" onclick="triggerBrandLogoPicker()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm flex items-center gap-1.5 cursor-pointer">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <span>เลือกรูปภาพ</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit Classroom Modals -->
+  <div id="modal-classroom" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">สร้างห้องเรียน / รายวิชาใหม่</h3>
+        <button type="button" onclick="closeModal('modal-classroom')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="createClassroom(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อรายวิชา / ห้องเรียน *</label>
+          <input id="new-class-name" type="text" required placeholder="เช่น คณิตศาสตร์พื้นฐาน" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ระดับชั้น / ห้อง</label>
+            <input id="new-class-grade" type="text" placeholder="เช่น ป.4/1 หรือ ม.2/3" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ภาคเรียน / ปีการศึกษา</label>
+            <input id="new-class-term" type="text" value="ภาคเรียนที่ 1/2569" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียดเพิ่มเติม</label>
+          <input id="new-class-desc" type="text" placeholder="เช่น ห้องเรียนปกติ" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-classroom')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">สร้างห้องเรียน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-edit-classroom" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">แก้ไขข้อมูลห้องเรียน</h3>
+        <button type="button" onclick="closeModal('modal-edit-classroom')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveEditedClassroom(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อรายวิชา / ห้องเรียน *</label>
+          <input id="edit-class-name" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ระดับชั้น / ห้อง</label>
+            <input id="edit-class-grade" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ภาคเรียน / ปีการศึกษา</label>
+            <input id="edit-class-term" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียดเพิ่มเติม</label>
+          <input id="edit-class-desc" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-edit-classroom')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">บันทึกการแก้ไข</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Student Modals -->
+  <div id="modal-student" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">เพิ่มรายชื่อนักเรียน</h3>
+        <button type="button" onclick="closeModal('modal-student')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="addStudent(event)" class="space-y-3.5">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">เลขที่</label>
+            <input id="new-student-no" type="number" min="1" placeholder="อัตโนมัติ" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสนักเรียน</label>
+            <input id="new-student-code" type="text" placeholder="เช่น 69005" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ - นามสกุล *</label>
+          <input id="new-student-name" type="text" required placeholder="เช่น ด.ช.ธนากร ใจดี" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อตัวละครมอนสเตอร์เริ่มต้น</label>
+          <input id="new-student-monster-name" type="text" placeholder="เว้นว่างเพื่อตั้งอัตโนมัติ" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-student')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">บันทึกนักเรียน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-edit-student" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">แก้ไขข้อมูลนักเรียน</h3>
+        <button type="button" onclick="closeModal('modal-edit-student')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveEditedStudent(event)" class="space-y-3.5">
+        <input id="edit-student-id" type="hidden" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">เลขที่ *</label>
+            <input id="edit-student-no" type="number" min="1" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสนักเรียน</label>
+            <input id="edit-student-code" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อ - นามสกุล *</label>
+          <input id="edit-student-name" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">หมายเหตุ</label>
+          <input id="edit-student-note" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-edit-student')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">บันทึกการแก้ไข</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Session Date Modal -->
+  <div id="modal-session" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">เลือกวันที่ / เพิ่มป้ายกำกับเช็คชื่อ</h3>
+        <button type="button" onclick="closeModal('modal-session')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="addAttendanceSession(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">วันที่เช็คชื่อ *</label>
+          <input id="new-session-date" type="date" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ป้ายกำกับเพิ่มเติม</label>
+          <input id="new-session-label" type="text" placeholder="เช่น คาบที่ 2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="flex items-center gap-2 pt-1">
+          <input id="new-session-default-present" type="checkbox" checked class="w-4 h-4 rounded text-indigo-600" />
+          <label for="new-session-default-present" class="text-xs text-slate-600">ตั้งค่าเริ่มต้นให้นักเรียนทุกคน "มาเรียน"</label>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-session')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">เปิด/บันทึกวันที่</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Assignment Modals -->
+  <div id="modal-assignment" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">สร้างชิ้นงานใหม่</h3>
+        <button type="button" onclick="closeModal('modal-assignment')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="addAssignment(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่องาน *</label>
+          <input id="new-assignment-title" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียดงาน</label>
+          <input id="new-assignment-desc" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">คะแนนเต็ม *</label>
+            <input id="new-assignment-max" type="number" min="1" max="1000" value="10" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">กำหนดส่ง</label>
+            <input id="new-assignment-due" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-assignment')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">เพิ่มชิ้นงาน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-edit-assignment" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">แก้ไขชิ้นงาน</h3>
+        <button type="button" onclick="closeModal('modal-edit-assignment')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveEditedAssignment(event)" class="space-y-3.5">
+        <input id="edit-assignment-id" type="hidden" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่องาน *</label>
+          <input id="edit-assignment-title" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียดงาน</label>
+          <input id="edit-assignment-desc" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">คะแนนเต็ม *</label>
+            <input id="edit-assignment-max" type="number" min="1" max="1000" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">กำหนดส่ง</label>
+            <input id="edit-assignment-due" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-edit-assignment')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">บันทึกการแก้ไข</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Import Modal -->
+  <div id="modal-import" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-4xl w-full p-5 sm:p-6 shadow-2xl border border-slate-100 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-lg font-bold text-slate-900">นำเข้ารายชื่อนักเรียน (Excel / CSV / PDF)</h3>
+          <p class="text-xs text-slate-500">ตรวจสอบ Preview และยืนยันก่อนบันทึกลงห้องเรียน</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-import')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">1. ห้องเรียนปลายทาง</label>
+          <select id="import-target-class" onchange="rebuildPreviewFromMapping()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-medium"></select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">2. ดาวน์โหลด Template</label>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="downloadTemplate('xlsx')" class="flex-1 px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer">
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i><span>Excel</span>
+            </button>
+            <button type="button" onclick="downloadTemplate('csv')" class="flex-1 px-2.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center justify-center gap-1 cursor-pointer">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i><span>CSV</span>
+            </button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">3. เลือกไฟล์นำเข้า</label>
+          <button type="button" onclick="triggerImportFilePicker()" class="w-full px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer">
+            <i data-lucide="upload" class="w-4 h-4"></i><span id="import-file-name">เลือกไฟล์ (.xlsx, .csv)</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="import-preview-box" class="border border-slate-200 rounded-xl overflow-hidden">
+        <div class="p-8 text-center text-xs sm:text-sm text-slate-400">ยังไม่ได้เลือกไฟล์</div>
+      </div>
+
+      <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+        <button type="button" onclick="closeModal('modal-import')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">ยกเลิก</button>
+        <button id="import-confirm-btn" type="button" disabled onclick="confirmImportStudents()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 text-white cursor-pointer">ยืนยันนำเข้าข้อมูล</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Export Modal -->
+  <div id="modal-export" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">ส่งออกข้อมูลและรายงาน</h3>
+        <button type="button" onclick="closeModal('modal-export')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <button type="button" onclick="executeExport('xlsx')" class="px-3 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">Excel (.xlsx)</button>
+        <button type="button" onclick="executeExport('csv')" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold cursor-pointer">CSV</button>
+        <button type="button" onclick="executeExport('pdf')" class="px-3 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold cursor-pointer">PDF / พิมพ์</button>
+        <button type="button" onclick="executeExport('json')" class="px-3 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">JSON</button>
+      </div>
+      <div class="pt-2 flex justify-end">
+        <button type="button" onclick="closeModal('modal-export')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">ปิด</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="settings-modal-title" class="text-lg font-bold text-slate-900">ตั้งค่าบัญชีและแอป KRUREEN</h3>
+        <button type="button" onclick="closeModal('modal-settings')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveAppSettings(event)" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อคุณครู / ผู้ใช้งาน</label>
+          <input id="settings-teacher-name" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">โรงเรียน / สถานศึกษา</label>
+          <input id="settings-school-name" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+        <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+          <button type="button" onclick="resetAllDemoData()" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 border border-rose-200 cursor-pointer">รีเซ็ตข้อมูลเริ่มต้น</button>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeModal('modal-settings')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">ยกเลิก</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">บันทึก</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Rewards Point Modal (Create & Edit) -->
+  <div id="modal-rewards-points" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl border border-slate-100 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 id="rewards-point-modal-title" class="text-lg font-bold text-slate-900">ให้คะแนน Rewards</h3>
+          <p class="text-xs text-slate-500">ส่งเสริมพฤติกรรมเชิงบวกและเติบโตของตัวละครมอนสเตอร์</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-rewards-points')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="submitRewardsPointsForm(event)" class="space-y-3.5">
+        <input id="rw-point-mode" type="hidden" value="single" />
+        <input id="rw-edit-entry-id" type="hidden" value="" />
+
+        <div id="rw-single-student-box">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">เลือกนักเรียนในห้อง *</label>
+          <select id="rw-point-student-id" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"></select>
+        </div>
+
+        <div id="rw-multi-student-box" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+          <div class="text-xs font-bold text-slate-800">เลือกนักเรียนหลายคนพร้อมกัน:</div>
+          <div id="rw-multi-student-list" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto text-xs"></div>
+        </div>
+
+        <div id="rw-class-preview-box" class="hidden bg-indigo-50/70 border border-indigo-100 rounded-xl p-3 space-y-1.5">
+          <div class="text-xs font-bold text-indigo-800">รายชื่อนักเรียนที่จะได้รับคะแนนทั้งห้อง:</div>
+          <div id="rw-class-preview-list" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto text-xs"></div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">จำนวนคะแนน *</label>
+            <input id="rw-point-delta" type="number" step="1" value="2" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">วันที่บันทึก</label>
+            <input id="rw-point-date" type="date" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">เหตุผล *</label>
+            <select id="rw-point-reason-select" onchange="toggleCustomReasonInput()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="ตอบคำถามถูกต้อง">ตอบคำถามถูกต้อง</option>
+              <option value="มีความตั้งใจเรียน">มีความตั้งใจเรียน</option>
+              <option value="ส่งงานตรงเวลา">ส่งงานตรงเวลา</option>
+              <option value="ช่วยเหลือเพื่อน">ช่วยเหลือเพื่อน</option>
+              <option value="ทำงานร่วมกับผู้อื่นได้ดี">ทำงานร่วมกับผู้อื่นได้ดี</option>
+              <option value="มีความรับผิดชอบ">มีความรับผิดชอบ</option>
+              <option value="มีความคิดสร้างสรรค์">มีความคิดสร้างสรรค์</option>
+              <option value="มีพัฒนาการที่ดี">มีพัฒนาการที่ดี</option>
+              <option value="มีระเบียบวินัย">มีระเบียบวินัย</option>
+              <option value="__custom__">เหตุผลอื่น ๆ (กำหนดเอง)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="rw-custom-reason-box" class="hidden">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ระบุเหตุผลเพิ่มเติม *</label>
+          <input id="rw-custom-reason-input" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">บันทึก / หมายเหตุเพิ่มเติม</label>
+          <input id="rw-point-note" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" />
+        </div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-rewards-points')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">ยืนยันบันทึกคะแนน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Reward Item & Agreement Modal -->
+  <div id="modal-reward-item" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-xl border border-slate-100 space-y-4 my-auto max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="rw-item-modal-title" class="text-lg font-bold text-slate-900">เพิ่มรางวัล / ข้อตกลงห้องเรียน</h3>
+        <button type="button" onclick="closeModal('modal-reward-item')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveRewardItemForm(event)" class="space-y-3.5">
+        <input id="rw-item-id" type="hidden" />
+        <div class="grid grid-cols-3 gap-2.5">
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">Emoji *</label><input id="rw-item-emoji" type="text" value="🤝" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-center text-lg" /></div>
+          <div class="col-span-2"><label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อรางวัล / ข้อตกลง *</label><input id="rw-item-name" type="text" required placeholder="เช่น สิทธิ์เลือกเกมปิดท้ายคาบ" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+        </div>
+        <div><label class="block text-xs font-semibold text-slate-700 mb-1">รายละเอียด</label><input id="rw-item-desc" type="text" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+        <div class="grid grid-cols-3 gap-2.5">
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">คะแนนที่ใช้ *</label><input id="rw-item-cost" type="number" min="1" value="15" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">คงเหลือ *</label><input id="rw-item-stock" type="number" min="0" value="10" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">จำกัด/คน</label><input id="rw-item-limit" type="number" min="0" value="0" placeholder="0=ไม่จำกัด" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">ประเภท</label>
+            <select id="rw-item-category" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="ข้อตกลงห้องเรียน">ข้อตกลงห้องเรียน</option>
+              <option value="สิทธิพิเศษในห้องเรียน">สิทธิพิเศษในห้องเรียน</option>
+              <option value="อุปกรณ์/ของใช้">อุปกรณ์/ของใช้</option>
+              <option value="ขนม/ของรางวัล">ขนม/ของรางวัล</option>
+              <option value="ข้อเสนอจากนักเรียน">ข้อเสนอจากนักเรียน</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">สิทธิ์การแลก</label>
+            <select id="rw-item-audience" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+              <option value="ทั้งห้อง">ทั้งห้อง</option>
+              <option value="เฉพาะผู้ที่ทำตามข้อตกลง">เฉพาะผู้ที่ทำตามข้อตกลง</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">เงื่อนไขการแลก</label><input id="rw-item-condition" type="text" placeholder="เช่น ทำงานครบและไม่รบกวนเพื่อน" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+          <div><label class="block text-xs font-semibold text-slate-700 mb-1">ช่วงเวลาที่แลกได้</label><input id="rw-item-window" type="text" placeholder="เช่น ทุกวันศุกร์คาบสุดท้าย" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm" /></div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">สถานะ</label>
+          <select id="rw-item-active" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-white">
+            <option value="true">เปิดให้แลก</option>
+            <option value="false">ปิดชั่วคราว</option>
+          </select>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-reward-item')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">บันทึกรางวัล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Redeem Modal -->
+  <div id="modal-redeem-reward" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">แลกรางวัลตามข้อตกลงห้องเรียน</h3>
+        <button type="button" onclick="closeModal('modal-redeem-reward')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="submitRedeemRewardForm(event)" class="space-y-3.5">
+        <input id="rw-redeem-reward-id" type="hidden" />
+        <div id="rw-redeem-summary" class="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-950 font-medium space-y-1"></div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">เลือกนักเรียน *</label>
+          <select id="rw-redeem-student-id" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"></select>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-redeem-reward')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">ยืนยันแลกรางวัล</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Monster Customize Modal -->
+  <div id="modal-monster-customize" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">ตั้งค่าตัวละครมอนสเตอร์ของนักเรียน</h3>
+        <button type="button" onclick="closeModal('modal-monster-customize')" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-100 cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="saveMonsterCustomizeForm(event)" class="space-y-3.5">
+        <input id="rw-monster-student-id" type="hidden" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อตัวละครมอนสเตอร์ *</label>
+          <input id="rw-monster-custom-name" type="text" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">สายพันธุ์ตัวละคร</label>
+          <select id="rw-monster-species-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white"></select>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeModal('modal-monster-customize')" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">ยกเลิก</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer">บันทึกตัวละคร</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'krureen_app_state_v2';
+    const DEFAULT_ICON_SVG = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%237c3aed'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Crect x='50' y='38' width='80' height='104' rx='14' fill='none' stroke='white' stroke-width='10'/%3E%3Cpath d='M72 38h36v14H72z' fill='white'/%3E%3Cpath d='M68 82l14 14 30-30' fill='none' stroke='white' stroke-width='10' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M68 116h44' fill='none' stroke='white' stroke-width='10' stroke-linecap='round'/%3E%3C/svg%3E";
+
+    const MONSTER_SPECIES = [
+      { id: 'pyrokit', name: 'เจ้าพายโร (มังกรไฟน้อย)', stages: ['🥚', '🐣', '🦎', '🐉', '🔥', '👑'] },
+      { id: 'aquapuff', name: 'เจ้าอควา (ภูตน้ำฟองสบู่)', stages: ['🥚', '🫧', '🐠', '🐬', '🌊', '🧜'] },
+      { id: 'mossling', name: 'เจ้ามอส (ภูตป่าใบไม้)', stages: ['🥚', '🌱', '🐰', '🦌', '🌿', '🦄'] },
+      { id: 'sparkle', name: 'เจ้าสปาร์ค (ดาวน้อยสายฟ้า)', stages: ['🥚', '✨', '🐥', '🦊', '⚡', '🌟'] }
+    ];
+
+    const DEFAULT_GROWTH_STAGES = [
+      { stage: 1, title: 'ไข่ / ตัวเริ่มต้น', minPoints: 0, perk: 'เริ่มต้นผจญภัย' },
+      { stage: 2, title: 'Baby Monster', minPoints: 10, perk: 'ลืมตาตื่นและเดินเตาะแตะ' },
+      { stage: 3, title: 'Young Monster', minPoints: 25, perk: 'เริ่มมีทักษะพิเศษประจำตัว' },
+      { stage: 4, title: 'Mature Monster', minPoints: 45, perk: 'ตัวโตขึ้นและแข็งแกร่งขึ้น' },
+      { stage: 5, title: 'Super Monster', minPoints: 70, perk: 'มีออร่าพลังแห่งความพยายาม' },
+      { stage: 6, title: 'Legendary Monster', minPoints: 100, perk: 'มอนสเตอร์ระดับตำนาน' }
+    ];
+
+    function getTodayISO() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatThaiFullDate(isoDate) {
+      if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate || '-';
+      const [yStr, mStr, dStr] = isoDate.split('-');
+      const thaiMonthsFull = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+      return `${parseInt(dStr, 10)} ${thaiMonthsFull[parseInt(mStr, 10) - 1] || mStr} ${parseInt(yStr, 10) + 543}`;
+    }
+
+    function formatThaiShortDate(isoDate) {
+      if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return isoDate || '-';
+      const [, mStr, dStr] = isoDate.split('-');
+      const thaiMonthsShort = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+      return `${parseInt(dStr, 10)} ${thaiMonthsShort[parseInt(mStr, 10) - 1] || mStr}`;
+    }
+
+    function createDefaultRewardsForClassroom() {
+      return {
+        enabled: true,
+        monsterGrowthEnabled: true,
+        shopEnabled: true,
+        missionsEnabled: true,
+        teamsEnabled: true,
+        badgesEnabled: true,
+        leaderboardEnabled: true,
+        requireRedeemApproval: false,
+        allowNegativePoints: false,
+        keepUnlockedStageOnScoreDrop: true,
+        activeSubTab: 'overview',
+        historyFilterStudent: 'all',
+        historyFilterType: 'all',
+        growthStages: DEFAULT_GROWTH_STAGES.map(s => ({ ...s })),
+        studentMonsters: {},
+        rewards: [
+          { id: 'rw-1', emoji: '🎮', name: 'สิทธิ์เลือกเกมปิดท้ายคาบ', description: 'ข้อตกลงห้องเรียน: เลือกเกมที่เล่นร่วมกันได้', cost: 15, stock: 10, perStudentLimit: 2, category: 'ข้อตกลงห้องเรียน', audience: 'ทั้งห้อง', condition: 'ทำงานครบและช่วยกันเก็บของ', windowLabel: 'ทุกวันศุกร์', active: true },
+          { id: 'rw-2', emoji: '🪑', name: 'สิทธิ์เลือกที่นั่ง 1 สัปดาห์', description: 'เลือกที่นั่งในห้องเรียนได้ตามความเหมาะสม', cost: 20, stock: 8, perStudentLimit: 1, category: 'สิทธิพิเศษในห้องเรียน', audience: 'ทั้งห้อง', condition: 'ไม่มาสายเกิน 1 ครั้ง/สัปดาห์', windowLabel: 'ต้นสัปดาห์', active: true },
+          { id: 'rw-3', emoji: '⭐', name: 'สติกเกอร์ดาวเด่นประจำห้อง', description: 'รางวัลสะสมสำหรับเด็กดีมีน้ำใจ', cost: 10, stock: 30, perStudentLimit: 0, category: 'อุปกรณ์/ของใช้', audience: 'ทั้งห้อง', condition: 'ตั้งใจเรียนหรือช่วยเพื่อน', windowLabel: 'แลกได้ทุกวัน', active: true }
+        ],
+        redemptions: [],
+        missions: [
+          { id: 'ms-1', title: 'ส่งงานครบทุกชิ้นในสัปดาห์นี้', description: 'ส่งงานตามกำหนดครบถ้วน', points: 10, frequency: 'รายสัปดาห์', scope: 'รายบุคคล', completedStudentIds: [] },
+          { id: 'ms-2', title: 'อ่านหนังสือและเล่าสรุปให้เพื่อนฟัง', description: 'ฝึกทักษะการอ่านและสื่อสาร', points: 5, frequency: 'รายวัน', scope: 'รายบุคคล', completedStudentIds: [] }
+        ],
+        teams: [
+          { id: 'rwt-1', name: 'ทีมดาวรุ่ง', color: 'indigo', score: 0 },
+          { id: 'rwt-2', name: 'ทีมสายรุ้ง', color: 'emerald', score: 0 },
+          { id: 'rwt-3', name: 'ทีมผู้กล้า', color: 'amber', score: 0 }
+        ],
+        history: [],
+        auditLog: []
+      };
+    }
+
+    function ensureStudentMonster(cls, student, idx = 0) {
+      ensureClassroomRewardsState(cls);
+      const rw = cls.rewardsData;
+      if (!rw.studentMonsters[student.id]) {
+        const sp = MONSTER_SPECIES[idx % MONSTER_SPECIES.length];
+        rw.studentMonsters[student.id] = {
+          speciesId: sp.id,
+          monsterName: `น้อง${student.name.replace(/^(ด\.ช\.|ด\.ญ\.|นาย|น\.ส\.)/, '').trim().split(' ')[0] || 'มอน'}`,
+          maxUnlockedStage: 1,
+          growthHistory: [{ stage: 1, title: 'ไข่ / ตัวเริ่มต้น', date: getTodayISO(), note: 'เริ่มต้นเลี้ยงตัวละคร' }]
+        };
+      }
+      return rw.studentMonsters[student.id];
+    }
+
+    function ensureClassroomRewardsState(cls) {
+      const defaults = createDefaultRewardsForClassroom();
+      if (!cls.rewardsData) {
+        cls.rewardsData = defaults;
+      } else {
+        cls.rewardsData = {
+          ...defaults,
+          ...cls.rewardsData,
+          growthStages: Array.isArray(cls.rewardsData.growthStages) && cls.rewardsData.growthStages.length > 0 ? cls.rewardsData.growthStages : defaults.growthStages,
+          studentMonsters: cls.rewardsData.studentMonsters || {},
+          rewards: Array.isArray(cls.rewardsData.rewards) ? cls.rewardsData.rewards : defaults.rewards,
+          redemptions: Array.isArray(cls.rewardsData.redemptions) ? cls.rewardsData.redemptions : [],
+          missions: Array.isArray(cls.rewardsData.missions) ? cls.rewardsData.missions : defaults.missions,
+          teams: Array.isArray(cls.rewardsData.teams) ? cls.rewardsData.teams : defaults.teams,
+          history: Array.isArray(cls.rewardsData.history) ? cls.rewardsData.history : [],
+          auditLog: Array.isArray(cls.rewardsData.auditLog) ? cls.rewardsData.auditLog : []
+        };
+      }
+      (cls.students || []).forEach((st, idx) => ensureStudentMonster(cls, st, idx));
+    }
+
+    function createInitialState() {
+      const todayIso = getTodayISO();
+      return {
+        brandLogo: '',
+        viewMode: 'home',
+        homeSection: 'dashboard',
+        activeClassId: 'class-1',
+        activeTab: 'attendance',
+        activeAssistantTool: 'random',
+        sidebarCollapsed: false,
+        collapsedCategories: {},
+        settings: {
+          teacherName: 'ครูรีน KRUREEN',
+          schoolName: 'โรงเรียนตัวอย่างวิทยา'
+        },
+        assistant: {
+          randomMode: 'name',
+          randomSource: 'all',
+          randomAssignmentId: 'a1',
+          noRepeatRandom: true,
+          drawnStudentIds: [],
+          pickedStudent: null,
+          groupCount: 2,
+          generatedGroups: [],
+          timerInitialSeconds: 300,
+          timerRemainingSeconds: 300,
+          timerRunning: false,
+          timerSoundEnabled: true,
+          noiseThreshold: 65,
+          noiseAlertEnabled: true,
+          teamCount: 4,
+          teamStep: 1,
+          teams: [
+            { id: 'team-1', name: 'ทีมสีฟ้า', score: 0 },
+            { id: 'team-2', name: 'ทีมสีแดง', score: 0 },
+            { id: 'team-3', name: 'ทีมสีเขียว', score: 0 },
+            { id: 'team-4', name: 'ทีมสีเหลือง', score: 0 }
+          ]
+        },
+        classrooms: [
+          {
+            id: 'class-1',
+            name: 'วิทยาการคำนวณ',
+            grade: 'ม.1/2',
+            term: 'ภาคเรียนที่ 1/2569',
+            description: 'ห้องเรียนปกติ • ครูผู้สอน: ครูอภิสิทธิ์',
+            selectedAttendanceDate: todayIso,
+            recordedDates: ['2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27'],
+            students: [
+              { id: 's1', no: 1, code: '69101', name: 'ด.ช.กิตติภพ สุขสวัสดิ์', note: '' },
+              { id: 's2', no: 2, code: '69102', name: 'ด.ญ.พิมพ์ชนก รัตนวงศ์', note: '' },
+              { id: 's3', no: 3, code: '69103', name: 'ด.ช.ณัฐพล เจริญสุข', note: '' },
+              { id: 's4', no: 4, code: '69104', name: 'ด.ญ.วรัญญา พงษ์พิพัฒน์', note: '' },
+              { id: 's5', no: 5, code: '69105', name: 'ด.ช.ศุภกร มั่นคง', note: '' },
+              { id: 's6', no: 6, code: '69106', name: 'ด.ญ.อัญชิสา ศรีสวัสดิ์', note: '' }
+            ],
+            sessions: [
+              { id: 'ses-1', date: '2026-11-24', label: '24 พ.ย.' },
+              { id: 'ses-2', date: '2026-11-25', label: '25 พ.ย.' },
+              { id: 'ses-3', date: '2026-11-26', label: '26 พ.ย.' },
+              { id: 'ses-4', date: '2026-11-27', label: '27 พ.ย.' }
+            ],
+            attendance: {
+              's1': { 'ses-1': 'P', 'ses-2': 'P', 'ses-3': 'L', 'ses-4': 'P' },
+              's2': { 'ses-1': 'P', 'ses-2': 'P', 'ses-3': 'P', 'ses-4': 'P' },
+              's3': { 'ses-1': 'P', 'ses-2': 'S', 'ses-3': 'P', 'ses-4': 'A' },
+              's4': { 'ses-1': 'P', 'ses-2': 'P', 'ses-3': 'P', 'ses-4': 'B' },
+              's5': { 'ses-1': 'L', 'ses-2': 'P', 'ses-3': 'P', 'ses-4': 'P' },
+              's6': { 'ses-1': 'P', 'ses-2': 'P', 'ses-3': 'P', 'ses-4': 'P' }
+            },
+            assignments: [
+              { id: 'a1', title: 'ใบงานที่ 1 อัลกอริทึม', description: 'เขียนลำดับขั้นตอนแก้ปัญหา', maxScore: 10, dueDate: '25 พ.ย.' },
+              { id: 'a2', title: 'ผังงาน (Flowchart)', description: 'วาดผังงานเงื่อนไขและการวนซ้ำ', maxScore: 10, dueDate: '27 พ.ย.' },
+              { id: 'a3', title: 'เขียนโค้ดเบื้องต้น', description: 'ทดสอบคำสั่งรับค่าและแสดงผล', maxScore: 20, dueDate: '4 ธ.ค.' }
+            ],
+            submissions: {
+              's1': {
+                'a1': { status: 'submitted', score: 9, updatedAt: '25 พ.ย. 09:15' },
+                'a2': { status: 'submitted', score: 8.5, updatedAt: '27 พ.ย. 10:20' },
+                'a3': { status: 'missing', score: null, updatedAt: '' }
+              },
+              's2': {
+                'a1': { status: 'submitted', score: 10, updatedAt: '25 พ.ย. 08:40' },
+                'a2': { status: 'submitted', score: 10, updatedAt: '26 พ.ย. 16:05' },
+                'a3': { status: 'submitted', score: 19, updatedAt: '27 พ.ย. 14:30' }
+              },
+              's3': {
+                'a1': { status: 'late', score: 7, updatedAt: '26 พ.ย. 11:10' },
+                'a2': { status: 'missing', score: null, updatedAt: '' },
+                'a3': { status: 'missing', score: null, updatedAt: '' }
+              },
+              's4': {
+                'a1': { status: 'submitted', score: 9.5, updatedAt: '25 พ.ย. 09:00' },
+                'a2': { status: 'late', score: 8, updatedAt: '27 พ.ย. 18:45' },
+                'a3': { status: 'submitted', score: 17, updatedAt: '27 พ.ย. 15:10' }
+              },
+              's5': {
+                'a1': { status: 'submitted', score: 8, updatedAt: '25 พ.ย. 09:30' },
+                'a2': { status: 'submitted', score: 7.5, updatedAt: '27 พ.ย. 09:50' },
+                'a3': { status: 'late', score: 15, updatedAt: '27 พ.ย. 19:00' }
+              },
+              's6': {
+                'a1': { status: 'submitted', score: 10, updatedAt: '24 พ.ย. 15:20' },
+                'a2': { status: 'submitted', score: 9, updatedAt: '27 พ.ย. 08:55' },
+                'a3': { status: 'submitted', score: 18, updatedAt: '27 พ.ย. 13:40' }
+              }
+            }
+          }
+        ]
+      };
+    }
+
+    let state = createInitialState();
+    let hasUnsavedAttendanceChanges = false;
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.warn('ไม่สามารถบันทึกลง LocalStorage ได้:', err);
+      }
+    }
+
+    function normalizeClassroomDates(cls) {
+      const todayIso = getTodayISO();
+      if (!cls.selectedAttendanceDate) cls.selectedAttendanceDate = todayIso;
+      if (!Array.isArray(cls.recordedDates)) cls.recordedDates = [];
+      (cls.sessions || []).forEach(ses => {
+        if (ses.date && !cls.recordedDates.includes(ses.date)) {
+          cls.recordedDates.push(ses.date);
+        }
+      });
+      ensureClassroomRewardsState(cls);
+    }
+
+    function loadPersistedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.classrooms) && parsed.classrooms.length > 0) {
+          const base = createInitialState();
+          state = {
+            ...base,
+            ...parsed,
+            viewMode: parsed.viewMode || 'home',
+            homeSection: parsed.homeSection || 'dashboard',
+            settings: { ...base.settings, ...(parsed.settings || {}) },
+            assistant: { ...base.assistant, ...(parsed.assistant || {}), timerRunning: false }
+          };
+          state.classrooms.forEach(normalizeClassroomDates);
+          if (!state.classrooms.some(c => c.id === state.activeClassId)) {
+            state.activeClassId = state.classrooms[0].id;
+          }
+        }
+      } catch (err) {
+        console.warn('ไม่สามารถอ่านข้อมูลที่บันทึกไว้ได้:', err);
+      }
+    }
+
+    const ATTENDANCE_META = {
+      P: { label: 'มา', full: 'มาเรียน', badge: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+      L: { label: 'สาย', full: 'มาสาย', badge: 'bg-amber-100 text-amber-700 border-amber-200' },
+      S: { label: 'ลาป่วย', full: 'ลาป่วย', badge: 'bg-sky-100 text-sky-700 border-sky-200' },
+      B: { label: 'ลากิจ', full: 'ลากิจ', badge: 'bg-violet-100 text-violet-700 border-violet-200' },
+      A: { label: 'ขาด', full: 'ขาดเรียน', badge: 'bg-rose-100 text-rose-700 border-rose-200' }
+    };
+    const ATTENDANCE_ORDER = ['P', 'L', 'S', 'B', 'A'];
+
+    const SUBMISSION_META = {
+      submitted: { label: 'ส่งแล้ว', badge: 'bg-emerald-100 text-emerald-700 border-emerald-200' },
+      late: { label: 'ส่งช้า', badge: 'bg-amber-100 text-amber-700 border-amber-200' },
+      missing: { label: 'ค้างส่ง', badge: 'bg-rose-100 text-rose-700 border-rose-200' }
+    };
+    const SUBMISSION_ORDER = ['submitted', 'late', 'missing'];
+
+    function getActiveClass() {
+      const cls = state.classrooms.find(c => c.id === state.activeClassId) || state.classrooms[0];
+      normalizeClassroomDates(cls);
+      return cls;
+    }
+
+    function formatClassDisplayName(cls) {
+      if (!cls) return '';
+      return cls.grade ? `${cls.name} ${cls.grade}` : cls.name;
+    }
+
+    function escapeHTML(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function nowThaiStamp() {
+      return new Date().toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colorClass = type === 'success' ? 'bg-slate-900 text-white border-slate-800' : 'bg-rose-600 text-white border-rose-700';
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg border text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 ${colorClass}`;
+      toast.innerHTML = `<i data-lucide="${type === 'success' ? 'check-circle-2' : 'alert-circle'}" class="w-4 h-4 shrink-0"></i><span>${escapeHTML(message)}</span>`;
+      container.appendChild(toast);
+      lucide.createIcons();
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2600);
+    }
+
+    let confirmResolver = null;
+    function showConfirmDialog({ title = 'ยืนยันการดำเนินการ', message = '', okText = 'ยืนยัน', danger = true }) {
+      return new Promise(resolve => {
+        confirmResolver = resolve;
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        const okBtn = document.getElementById('confirm-ok-btn');
+        okBtn.textContent = okText;
+        okBtn.className = danger
+          ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm cursor-pointer'
+          : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm cursor-pointer';
+        openModal('modal-confirm');
+        lucide.createIcons();
+      });
+    }
+
+    function resolveConfirm(result) {
+      closeModal('modal-confirm');
+      if (confirmResolver) {
+        const fn = confirmResolver;
+        confirmResolver = null;
+        fn(result);
+      }
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    async function goHomeDashboard(section = 'dashboard') {
+      if (state.viewMode === 'classroom' && state.activeTab === 'attendance') {
+        const canLeave = await guardUnsavedAttendanceDateSwitch();
+        if (!canLeave) return;
+      }
+      state.viewMode = 'home';
+      state.homeSection = section;
+      persistState();
+      renderAll();
+    }
+
+    async function enterClassroom(classId, tabName = 'attendance') {
+      if (state.viewMode === 'classroom' && state.activeTab === 'attendance' && classId !== state.activeClassId) {
+        const canLeave = await guardUnsavedAttendanceDateSwitch();
+        if (!canLeave) return;
+      }
+      state.activeClassId = classId;
+      state.viewMode = 'classroom';
+      state.activeTab = tabName;
+      persistState();
+      renderAll();
+    }
+
+    async function switchClassroomTab(tabName) {
+      if (state.viewMode === 'classroom' && state.activeTab === 'attendance' && tabName !== 'attendance') {
+        const canLeave = await guardUnsavedAttendanceDateSwitch();
+        if (!canLeave) return;
+      }
+      state.viewMode = 'classroom';
+      state.activeTab = tabName;
+      persistState();
+      renderAll();
+    }
+
+    const SIDEBAR_CATEGORIES = [
+      {
+        id: 'cat-home', title: 'หน้าแรก (Home)', icon: 'home',
+        items: [
+          { id: 'home-dash', label: 'หน้าแรกผู้ช่วยครู', icon: 'layout-dashboard', action: () => goHomeDashboard('dashboard') },
+          { id: 'home-weekly', label: 'สรุปประจำสัปดาห์', icon: 'calendar-range', action: () => goHomeDashboard('weekly') },
+          { id: 'home-assistant', label: 'ผู้ช่วยครู (ด่วน)', icon: 'sparkles', action: () => goHomeDashboard('assistant') }
+        ]
+      },
+      {
+        id: 'cat-classrooms', title: 'ห้องเรียนของฉัน', icon: 'school',
+        items: [
+          { id: 'cls-list', label: 'รายการห้องเรียนทั้งหมด', icon: 'users', action: () => goHomeDashboard('classrooms') },
+          { id: 'cls-add', label: 'เพิ่มห้องเรียนใหม่', icon: 'folder-plus', action: () => openAddClassroomModal() },
+          { id: 'cls-import', label: 'นำเข้ารายชื่อนักเรียน', icon: 'file-up', action: () => openImportModal() }
+        ]
+      },
+      {
+        id: 'cat-active-class', title: 'เมนูในห้องเรียนที่เลือก', icon: 'folder-kanban',
+        items: [
+          { id: 'ac-att', label: 'เช็คชื่อเข้าเรียน', icon: 'calendar-check-2', action: () => enterClassroom(state.activeClassId, 'attendance') },
+          { id: 'ac-asg', label: 'เช็คงาน / คะแนน', icon: 'file-check-2', action: () => enterClassroom(state.activeClassId, 'assignments') },
+          { id: 'ac-sum', label: 'สรุปรวมห้องเรียน', icon: 'bar-chart-3', action: () => enterClassroom(state.activeClassId, 'summary') },
+          { id: 'ac-rw', label: 'KRUREEN Rewards & มอนสเตอร์', icon: 'award', action: () => enterClassroom(state.activeClassId, 'rewards') }
+        ]
+      },
+      {
+        id: 'cat-settings', title: 'ตั้งค่าและส่งออก', icon: 'settings',
+        items: [
+          { id: 'set-export', label: 'ส่งออกข้อมูล / รายงาน', icon: 'download', action: () => openExportModal('all') },
+          { id: 'set-app', label: 'ตั้งค่าบัญชีและแอป', icon: 'sliders', action: () => openSettingsModal('app') }
+        ]
+      }
+    ];
+
+    function toggleSidebar() {
+      if (window.innerWidth < 1024) {
+        const aside = document.getElementById('sidebar-nav');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        const isClosed = aside.classList.contains('-translate-x-full');
+        if (isClosed) {
+          aside.classList.remove('-translate-x-full');
+          backdrop.classList.remove('hidden');
+        } else {
+          closeMobileSidebar();
+        }
+      } else {
+        toggleSidebarCollapse();
+      }
+    }
+
+    function closeMobileSidebar() {
+      document.getElementById('sidebar-nav')?.classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop')?.classList.add('hidden');
+    }
+
+    function toggleSidebarCollapse() {
+      state.sidebarCollapsed = !state.sidebarCollapsed;
+      persistState();
+      renderSidebar();
+    }
+
+    function toggleSidebarCategory(catId) {
+      state.collapsedCategories[catId] = !state.collapsedCategories[catId];
+      persistState();
+      renderSidebar();
+    }
+
+    function handleSidebarItemClickById(itemId) {
+      for (const cat of SIDEBAR_CATEGORIES) {
+        const found = cat.items.find(i => i.id === itemId);
+        if (found && typeof found.action === 'function') {
+          found.action();
+          if (window.innerWidth < 1024) closeMobileSidebar();
+          return;
+        }
+      }
+    }
+
+    function isSidebarItemActive(itemId) {
+      if (state.viewMode === 'home') {
+        if (itemId === 'home-dash' && state.homeSection === 'dashboard') return true;
+        if (itemId === 'home-weekly' && state.homeSection === 'weekly') return true;
+        if (itemId === 'home-assistant' && state.homeSection === 'assistant') return true;
+        if (itemId === 'cls-list' && state.homeSection === 'classrooms') return true;
+        return false;
+      }
+      if (itemId === 'ac-att' && state.activeTab === 'attendance') return true;
+      if (itemId === 'ac-asg' && state.activeTab === 'assignments') return true;
+      if (itemId === 'ac-sum' && state.activeTab === 'summary') return true;
+      if (itemId === 'ac-rw' && state.activeTab === 'rewards') return true;
+      return false;
+    }
+
+    function renderSidebar() {
+      const aside = document.getElementById('sidebar-nav');
+      const headerLabel = document.getElementById('sidebar-header-label');
+      const collapseIcon = document.getElementById('sidebar-collapse-icon');
+      const container = document.getElementById('sidebar-menu-container');
+
+      if (state.sidebarCollapsed) {
+        aside.classList.remove('w-64'); aside.classList.add('w-20');
+        headerLabel.classList.add('hidden');
+        collapseIcon.setAttribute('data-lucide', 'chevrons-right');
+      } else {
+        aside.classList.remove('w-20'); aside.classList.add('w-64');
+        headerLabel.classList.remove('hidden');
+        collapseIcon.setAttribute('data-lucide', 'chevrons-left');
+      }
+
+      container.innerHTML = SIDEBAR_CATEGORIES.map(cat => {
+        const isCollapsed = !!state.collapsedCategories[cat.id];
+        const itemsHtml = isCollapsed ? '' : `
+          <div class="mt-1 space-y-0.5 ${state.sidebarCollapsed ? '' : 'pl-2'}">
+            ${cat.items.map(it => {
+              const active = isSidebarItemActive(it.id);
+              return `
+                <button type="button" onclick="handleSidebarItemClickById('${it.id}')" title="${escapeHTML(it.label)}"
+                  class="w-full flex items-center ${state.sidebarCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3'} py-2 rounded-xl text-xs font-medium transition cursor-pointer ${
+                    active ? 'bg-indigo-50 text-indigo-700 font-semibold border border-indigo-100' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                  }">
+                  <i data-lucide="${it.icon}" class="w-4 h-4 shrink-0 ${active ? 'text-indigo-600' : 'text-slate-400'}"></i>
+                  ${state.sidebarCollapsed ? '' : `<span class="truncate">${escapeHTML(it.label)}</span>`}
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+        return `
+          <div class="pt-1">
+            <button type="button" onclick="toggleSidebarCategory('${cat.id}')" title="${escapeHTML(cat.title)}"
+              class="w-full flex items-center ${state.sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-2.5'} py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-slate-700 hover:bg-slate-50 transition cursor-pointer">
+              <span class="flex items-center gap-2">
+                <i data-lucide="${cat.icon}" class="w-3.5 h-3.5 shrink-0"></i>
+                ${state.sidebarCollapsed ? '' : `<span>${escapeHTML(cat.title)}</span>`}
+              </span>
+              ${state.sidebarCollapsed ? '' : `<i data-lucide="${isCollapsed ? 'chevron-right' : 'chevron-down'}" class="w-3.5 h-3.5"></i>`}
+            </button>
+            ${itemsHtml}
+          </div>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function syncAppIconLinks(dataUrl) {
+      const targetHref = dataUrl || DEFAULT_ICON_SVG;
+      const appleLink = document.getElementById('apple-touch-icon-link');
+      const favLink = document.getElementById('favicon-link');
+      if (appleLink) appleLink.href = targetHref;
+      if (favLink) favLink.href = targetHref;
+    }
+
+    function renderBrandLogo() {
+      const navImg = document.getElementById('brand-logo-img');
+      const navIcon = document.getElementById('brand-logo-icon');
+      const prevImg = document.getElementById('preview-brand-logo-img');
+      const prevIcon = document.getElementById('preview-brand-logo-icon');
+      if (state.brandLogo) {
+        navImg.src = state.brandLogo; navImg.classList.remove('hidden'); navIcon.classList.add('hidden');
+        if (prevImg && prevIcon) { prevImg.src = state.brandLogo; prevImg.classList.remove('hidden'); prevIcon.classList.add('hidden'); }
+      } else {
+        navImg.src = ''; navImg.classList.add('hidden'); navIcon.classList.remove('hidden');
+        if (prevImg && prevIcon) { prevImg.src = ''; prevImg.classList.add('hidden'); prevIcon.classList.remove('hidden'); }
+      }
+      syncAppIconLinks(state.brandLogo);
+    }
+
+    function openBrandLogoModal() { renderBrandLogo(); openModal('modal-brand-logo'); }
+    function triggerBrandLogoPicker() { document.getElementById('brand-logo-input').click(); }
+
+    function handleBrandLogoUpload(event) {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file || !file.type.startsWith('image/')) { showToast('กรุณาเลือกไฟล์รูปภาพ', 'error'); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        state.brandLogo = String(reader.result || '');
+        persistState();
+        renderBrandLogo();
+        showToast('อัปเดตรูปแล้ว');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function resetBrandLogo() {
+      state.brandLogo = '';
+      persistState();
+      renderBrandLogo();
+      showToast('กลับไปใช้ไอคอนเริ่มต้นแล้ว');
+    }
+
+    function openAddClassroomModal() {
+      document.getElementById('new-class-name').value = '';
+      document.getElementById('new-class-grade').value = '';
+      document.getElementById('new-class-term').value = 'ภาคเรียนที่ 1/2569';
+      document.getElementById('new-class-desc').value = '';
+      openModal('modal-classroom');
+    }
+
+    function createClassroom(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-class-name').value.trim();
+      const grade = document.getElementById('new-class-grade').value.trim();
+      const term = document.getElementById('new-class-term').value.trim() || 'ภาคเรียนที่ 1/2569';
+      const desc = document.getElementById('new-class-desc').value.trim() || 'ห้องเรียนใหม่';
+      if (!name) return;
+      const newId = 'class-' + Date.now();
+      state.classrooms.push({
+        id: newId, name, grade, term, description: desc,
+        selectedAttendanceDate: getTodayISO(), recordedDates: [],
+        students: [], sessions: [], attendance: {}, assignments: [], submissions: {}
+      });
+      state.activeClassId = newId;
+      state.viewMode = 'classroom';
+      state.activeTab = 'attendance';
+      persistState();
+      closeModal('modal-classroom');
+      renderAll();
+      showToast(`สร้างห้อง "${formatClassDisplayName({ name, grade })}" แล้ว`);
+    }
+
+    function openEditClassroomModal() {
+      const cls = getActiveClass();
+      document.getElementById('edit-class-name').value = cls.name || '';
+      document.getElementById('edit-class-grade').value = cls.grade || '';
+      document.getElementById('edit-class-term').value = cls.term || '';
+      document.getElementById('edit-class-desc').value = cls.description || '';
+      openModal('modal-edit-classroom');
+    }
+
+    function saveEditedClassroom(e) {
+      e.preventDefault();
+      const cls = getActiveClass();
+      cls.name = document.getElementById('edit-class-name').value.trim();
+      cls.grade = document.getElementById('edit-class-grade').value.trim();
+      cls.term = document.getElementById('edit-class-term').value.trim() || 'ภาคเรียนที่ 1/2569';
+      cls.description = document.getElementById('edit-class-desc').value.trim();
+      persistState();
+      closeModal('modal-edit-classroom');
+      renderAll();
+      showToast('อัปเดตข้อมูลห้องเรียนแล้ว');
+    }
+
+    async function confirmDeleteClassroom() {
+      if (state.classrooms.length <= 1) { showToast('ต้องมีห้องเรียนอย่างน้อย 1 ห้อง', 'error'); return; }
+      const cls = getActiveClass();
+      const ok = await showConfirmDialog({
+        title: 'ยืนยันการลบห้องเรียน',
+        message: `ต้องการลบห้อง "${formatClassDisplayName(cls)}" (นักเรียน ${cls.students.length} คน, ชิ้นงาน ${cls.assignments.length} รายการ) หรือไม่?`,
+        okText: 'ลบห้องเรียน',
+        danger: true
+      });
+      if (!ok) return;
+      state.classrooms = state.classrooms.filter(c => c.id !== cls.id);
+      state.activeClassId = state.classrooms[0].id;
+      persistState();
+      renderAll();
+      showToast('ลบห้องเรียนแล้ว');
+    }
+
+    async function handleClassroomChange(classId) {
+      if (classId === state.activeClassId && state.viewMode === 'classroom') return;
+      if (state.viewMode === 'classroom' && state.activeTab === 'attendance') {
+        const canProceed = await guardUnsavedAttendanceDateSwitch();
+        if (!canProceed) { renderHeaderAndSelector(); return; }
+      }
+      state.activeClassId = classId;
+      state.viewMode = 'classroom';
+      persistState();
+      renderAll();
+    }
+
+    function openAddStudentModal() {
+      const cls = getActiveClass();
+      document.getElementById('new-student-no').value = cls.students.length + 1;
+      document.getElementById('new-student-code').value = '';
+      document.getElementById('new-student-name').value = '';
+      document.getElementById('new-student-monster-name').value = '';
+      openModal('modal-student');
+    }
+
+    function addStudent(e) {
+      e.preventDefault();
+      const cls = getActiveClass();
+      const noInput = parseInt(document.getElementById('new-student-no').value, 10);
+      const code = document.getElementById('new-student-code').value.trim() || '-';
+      const name = document.getElementById('new-student-name').value.trim();
+      const customMonsterName = document.getElementById('new-student-monster-name').value.trim();
+      if (!name) return;
+      const no = Number.isFinite(noInput) && noInput > 0 ? noInput : cls.students.length + 1;
+      if (cls.students.some(s => Number(s.no) === no)) { showToast(`เลขที่ ${no} ซ้ำกับนักเรียนในห้อง`, 'error'); return; }
+      const studentId = 'st-' + Date.now();
+      const newStudent = { id: studentId, no, code, name, note: '' };
+      cls.students.push(newStudent);
+      cls.students.sort((a, b) => a.no - b.no);
+      cls.attendance[studentId] = {};
+      cls.sessions.forEach(s => { cls.attendance[studentId][s.id] = 'P'; });
+      cls.submissions[studentId] = {};
+      cls.assignments.forEach(a => { cls.submissions[studentId][a.id] = { status: 'missing', score: null, updatedAt: '' }; });
+      const mon = ensureStudentMonster(cls, newStudent, cls.students.length);
+      if (customMonsterName) mon.monsterName = customMonsterName;
+      persistState();
+      closeModal('modal-student');
+      renderAll();
+      showToast(`เพิ่ม "${name}" และตัวละครมอนสเตอร์แล้ว`);
+    }
+
+    function openEditStudentModal(studentId) {
+      const cls = getActiveClass();
+      const st = cls.students.find(s => s.id === studentId);
+      if (!st) return;
+      document.getElementById('edit-student-id').value = st.id;
+      document.getElementById('edit-student-no').value = st.no;
+      document.getElementById('edit-student-code').value = st.code === '-' ? '' : st.code;
+      document.getElementById('edit-student-name').value = st.name;
+      document.getElementById('edit-student-note').value = st.note || '';
+      openModal('modal-edit-student');
+    }
+
+    function saveEditedStudent(e) {
+      e.preventDefault();
+      const cls = getActiveClass();
+      const studentId = document.getElementById('edit-student-id').value;
+      const st = cls.students.find(s => s.id === studentId);
+      if (!st) return;
+      const no = parseInt(document.getElementById('edit-student-no').value, 10);
+      const code = document.getElementById('edit-student-code').value.trim() || '-';
+      const name = document.getElementById('edit-student-name').value.trim();
+      const note = document.getElementById('edit-student-note').value.trim();
+      if (!Number.isFinite(no) || no < 1 || !name) return;
+      if (cls.students.some(other => other.id !== studentId && Number(other.no) === no)) { showToast(`เลขที่ ${no} ซ้ำกับนักเรียนคนอื่น`, 'error'); return; }
+      st.no = no; st.code = code; st.name = name; st.note = note;
+      cls.students.sort((a, b) => a.no - b.no);
+      persistState();
+      closeModal('modal-edit-student');
+      renderAll();
+      showToast(`อัปเดตข้อมูล "${name}" แล้ว`);
+    }
+
+    async function confirmDeleteStudent(studentId) {
+      const cls = getActiveClass();
+      const st = cls.students.find(s => s.id === studentId);
+      if (!st) return;
+      const ok = await showConfirmDialog({
+        title: 'ยืนยันการลบนักเรียน',
+        message: `ต้องการลบเลขที่ ${st.no} ${st.name} ออกจากห้องเรียนหรือไม่?`,
+        okText: 'ลบนักเรียน',
+        danger: true
+      });
+      if (!ok) return;
+      cls.students = cls.students.filter(s => s.id !== studentId);
+      delete cls.attendance[studentId];
+      delete cls.submissions[studentId];
+      delete cls.rewardsData.studentMonsters[studentId];
+      persistState();
+      renderAll();
+      showToast(`ลบ "${st.name}" แล้ว`);
+    }
+
+    function ensureSessionForDate(cls, isoDate, customLabel = '', defaultPresent = true) {
+      if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
+      let existing = cls.sessions.find(s => s.date === isoDate);
+      if (existing) {
+        if (customLabel && customLabel.trim()) existing.label = customLabel.trim();
+        return existing;
+      }
+      const sessionId = 'ses-' + isoDate + '-' + Math.random().toString(36).slice(2, 5);
+      const label = (customLabel && customLabel.trim()) ? `${formatThaiShortDate(isoDate)} (${customLabel.trim()})` : formatThaiShortDate(isoDate);
+      const newSession = { id: sessionId, date: isoDate, label };
+      cls.sessions.push(newSession);
+      cls.sessions.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+      cls.students.forEach(st => {
+        if (!cls.attendance[st.id]) cls.attendance[st.id] = {};
+        if (!cls.attendance[st.id][sessionId]) cls.attendance[st.id][sessionId] = defaultPresent ? 'P' : 'A';
+      });
+      return newSession;
+    }
+
+    function hasRecordedAttendanceForDate(cls, isoDate) {
+      if (!isoDate) return false;
+      if ((cls.recordedDates || []).includes(isoDate)) return true;
+      const ses = cls.sessions.find(s => s.date === isoDate);
+      if (!ses) return false;
+      return cls.students.some(st => !!cls.attendance[st.id]?.[ses.id]);
+    }
+
+    async function guardUnsavedAttendanceDateSwitch() {
+      if (!hasUnsavedAttendanceChanges) return true;
+      const cls = getActiveClass();
+      const ok = await showConfirmDialog({
+        title: 'มีการแก้ไขเช็คชื่อที่ยังไม่ได้บันทึก',
+        message: `วันที่ ${formatThaiFullDate(cls.selectedAttendanceDate)} มีการแก้ไขที่ยังไม่ได้บันทึก ต้องการเปลี่ยนวันที่หรือไม่?`,
+        okText: 'เปลี่ยนวันที่',
+        danger: false
+      });
+      if (ok) hasUnsavedAttendanceChanges = false;
+      return ok;
+    }
+
+    async function handleAttendanceDatePickerChange(newIsoDate) {
+      const cls = getActiveClass();
+      if (!newIsoDate || newIsoDate === cls.selectedAttendanceDate) return;
+      const canProceed = await guardUnsavedAttendanceDateSwitch();
+      if (!canProceed) { renderCurrentView(); return; }
+      cls.selectedAttendanceDate = newIsoDate;
+      ensureSessionForDate(cls, newIsoDate, '', true);
+      persistState();
+      renderStats();
+      renderCurrentView();
+    }
+
+    async function jumpAttendanceDateToToday() { await handleAttendanceDatePickerChange(getTodayISO()); }
+
+    async function shiftAttendanceDateByDays(deltaDays) {
+      const cls = getActiveClass();
+      const [y, m, d] = (cls.selectedAttendanceDate || getTodayISO()).split('-').map(Number);
+      const dt = new Date(y, (m || 1) - 1, (d || 1) + deltaDays);
+      const nextIso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+      await handleAttendanceDatePickerChange(nextIso);
+    }
+
+    function saveAttendanceForSelectedDate() {
+      const cls = getActiveClass();
+      const isoDate = cls.selectedAttendanceDate || getTodayISO();
+      const ses = ensureSessionForDate(cls, isoDate, '', true);
+      if (ses) {
+        cls.students.forEach(st => {
+          if (!cls.attendance[st.id]) cls.attendance[st.id] = {};
+          if (!cls.attendance[st.id][ses.id]) cls.attendance[st.id][ses.id] = 'P';
+        });
+      }
+      if (!Array.isArray(cls.recordedDates)) cls.recordedDates = [];
+      if (!cls.recordedDates.includes(isoDate)) cls.recordedDates.push(isoDate);
+      hasUnsavedAttendanceChanges = false;
+      persistState();
+      renderStats();
+      renderCurrentView();
+      showToast(`บันทึกเช็คชื่อวันที่ ${formatThaiFullDate(isoDate)} แล้ว`);
+    }
+
+    function openAddSessionModal() {
+      const cls = getActiveClass();
+      document.getElementById('new-session-date').value = cls.selectedAttendanceDate || getTodayISO();
+      document.getElementById('new-session-label').value = '';
+      document.getElementById('new-session-default-present').checked = true;
+      openModal('modal-session');
+    }
+
+    function addAttendanceSession(e) {
+      e.preventDefault();
+      const cls = getActiveClass();
+      const isoDate = document.getElementById('new-session-date').value || getTodayISO();
+      const label = document.getElementById('new-session-label').value.trim();
+      const defaultPresent = document.getElementById('new-session-default-present').checked;
+      ensureSessionForDate(cls, isoDate, label, defaultPresent);
+      cls.selectedAttendanceDate = isoDate;
+      if (!cls.recordedDates.includes(isoDate)) cls.recordedDates.push(isoDate);
+      hasUnsavedAttendanceChanges = false;
+      persistState();
+      closeModal('modal-session');
+      renderAll();
+      showToast(`เปิดวันที่เช็คชื่อ ${formatThaiFullDate(isoDate)} แล้ว`);
+    }
+
+    function cycleAttendance(studentId, sessionId) {
+      const cls = getActiveClass();
+      if (!cls.attendance[studentId]) cls.attendance[studentId] = {};
+      const current = cls.attendance[studentId][sessionId] || 'P';
+      const nextIndex = (ATTENDANCE_ORDER.indexOf(current) + 1) % ATTENDANCE_ORDER.length;
+      cls.attendance[studentId][sessionId] = ATTENDANCE_ORDER[nextIndex];
+      hasUnsavedAttendanceChanges = true;
+      persistState();
+      renderStats();
+      renderCurrentView();
+    }
+
+    function markAllPresent(sessionId) {
+      const cls = getActiveClass();
+      const targetSes = sessionId ? cls.sessions.find(s => s.id === sessionId) : ensureSessionForDate(cls, cls.selectedAttendanceDate || getTodayISO(), '', true);
+      if (!targetSes) return;
+      cls.students.forEach(st => {
+        if (!cls.attendance[st.id]) cls.attendance[st.id] = {};
+        cls.attendance[st.id][targetSes.id] = 'P';
+      });
+      hasUnsavedAttendanceChanges = true;
+      persistState();
+      renderStats();
+      renderCurrentView();
+      showToast(`เช็ค "มาเรียน" ทั้งห้องสำหรับวันที่ ${formatThaiFullDate(targetSes.date)} แล้ว`);
+    }
+
+    function openAddAssignmentModal() {
+      document.getElementById('new-assignment-title').value = '';
+      document.getElementById('new-assignment-desc').value = '';
+      document.getElementById('new-assignment-max').value = 10;
+      document.getElementById('new-assignment-due').value = '';
+      openModal('modal-assignment');
+    }
+
+    function addAssignment(e) {
+      e.preventDefault();
+      const cls = getActiveClass();
+      const title = document.getElementById('new-assignment-title').value.trim();
+      const description = document.getElementById('new-assignment-desc').value.trim();
+      const maxScore = Math.max(1, parseFloat(document.getElementById('new-assignment-max').value) || 10);
+      const dueDate = document.getElementById('new-assignment-due').value.trim() || 'ไม่กำหนด';
+      if (!title) return;
+      const assignmentId = 'asg-' + Date.now();
+      cls.assignments.push({ id: assignmentId, title, description, maxScore, dueDate });
+      cls.students.forEach(st => {
+        if (!cls.submissions[st.id]) cls.submissions[st.id] = {};
+        cls.submissions[st.id][assignmentId] = { status: 'missing', score: null, updatedAt: '' };
+      });
+      persistState();
+      closeModal('modal-assignment');
+      renderAll();
+      showToast(`สร้างชิ้นงาน "${title}" แล้ว`);
+    }
+
+    function openEditAssignmentModal(assignmentId) {
+      const cls = getActiveClass();
+      const asg = cls.assignments.find(a => a.id === assignmentId);
+      if (!asg) return;
+      document.getElementById('edit-assignment-id').value = asg.id;
+      document.getElementById('edit-assignment-title').value = asg.title;
+      document.getElementById('edit-assignment-desc').value = asg.description || '';
+      document.getElementById('edit-assignment-max').value = asg.maxScore;
+      document.getElementById('edit-assignment-due').value = asg.dueDate || '';
+      openModal('modal-edit-assignment');
+    }
+
+    function saveEditedAssignment(e) {
+      e.preventDefault();
+      const cls = getActiveClass();
+      const assignmentId = document.getElementById('edit-assignment-id').value;
+      const asg = cls.assignments.find(a => a.id === assignmentId);
+      if (!asg) return;
+      asg.title = document.getElementById('edit-assignment-title').value.trim();
+      asg.description = document.getElementById('edit-assignment-desc').value.trim();
+      asg.maxScore = Math.max(1, parseFloat(document.getElementById('edit-assignment-max').value) || 10);
+      asg.dueDate = document.getElementById('edit-assignment-due').value.trim() || 'ไม่กำหนด';
+      persistState();
+      closeModal('modal-edit-assignment');
+      renderAll();
+      showToast('อัปเดตชิ้นงานแล้ว');
+    }
+
+    async function confirmDeleteAssignment(assignmentId) {
+      const cls = getActiveClass();
+      const asg = cls.assignments.find(a => a.id === assignmentId);
+      if (!asg) return;
+      const ok = await showConfirmDialog({
+        title: 'ยืนยันการลบชิ้นงาน',
+        message: `ต้องการลบชิ้นงาน "${asg.title}" และคะแนนที่เกี่ยวข้องทั้งหมดหรือไม่?`,
+        okText: 'ลบชิ้นงาน',
+        danger: true
+      });
+      if (!ok) return;
+      cls.assignments = cls.assignments.filter(a => a.id !== assignmentId);
+      cls.students.forEach(st => { if (cls.submissions[st.id]) delete cls.submissions[st.id][assignmentId]; });
+      persistState();
+      renderAll();
+      showToast('ลบชิ้นงานแล้ว');
+    }
+
+    function cycleSubmissionStatus(studentId, assignmentId) {
+      const cls = getActiveClass();
+      const assignment = cls.assignments.find(a => a.id === assignmentId);
+      if (!cls.submissions[studentId]) cls.submissions[studentId] = {};
+      const currentObj = cls.submissions[studentId][assignmentId] || { status: 'missing', score: null, updatedAt: '' };
+      const nextStatus = SUBMISSION_ORDER[(SUBMISSION_ORDER.indexOf(currentObj.status) + 1) % SUBMISSION_ORDER.length];
+      let nextScore = currentObj.score;
+      if (nextStatus === 'missing') nextScore = null;
+      else if (nextScore === null && assignment) nextScore = nextStatus === 'submitted' ? assignment.maxScore : Math.floor(assignment.maxScore * 0.7);
+      cls.submissions[studentId][assignmentId] = { status: nextStatus, score: nextScore, updatedAt: nextStatus === 'missing' ? '' : nowThaiStamp() };
+      persistState();
+      renderStats();
+      renderCurrentView();
+    }
+
+    function updateSubmissionScore(studentId, assignmentId, rawValue) {
+      const cls = getActiveClass();
+      const assignment = cls.assignments.find(a => a.id === assignmentId);
+      if (!assignment) return;
+      if (!cls.submissions[studentId]) cls.submissions[studentId] = {};
+      const currentObj = cls.submissions[studentId][assignmentId] || { status: 'missing', score: null, updatedAt: '' };
+      if (rawValue === '') {
+        cls.submissions[studentId][assignmentId] = { status: 'missing', score: null, updatedAt: '' };
+      } else {
+        let num = parseFloat(rawValue);
+        if (Number.isNaN(num)) return;
+        if (num < 0) num = 0;
+        if (num > assignment.maxScore) num = assignment.maxScore;
+        cls.submissions[studentId][assignmentId] = { status: currentObj.status === 'missing' ? 'submitted' : currentObj.status, score: num, updatedAt: nowThaiStamp() };
+      }
+      persistState();
+      renderStats();
+      const totalEl = document.getElementById(`total-score-${studentId}`);
+      if (totalEl) totalEl.textContent = calculateStudentTotalScore(cls, studentId);
+    }
+
+    function calculateStudentTotalScore(cls, studentId) {
+      let sum = 0;
+      cls.assignments.forEach(a => {
+        const sc = cls.submissions[studentId]?.[a.id]?.score;
+        if (typeof sc === 'number' && !Number.isNaN(sc)) sum += sc;
+      });
+      return Number.isInteger(sum) ? sum : Number(sum.toFixed(1));
+    }
+
+    function calculateMaxTotalScore(cls) {
+      return cls.assignments.reduce((acc, a) => acc + a.maxScore, 0);
+    }
+
+    function getFilteredStudents(cls) {
+      const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+      if (!q) return cls.students;
+      return cls.students.filter(st => String(st.no).includes(q) || st.name.toLowerCase().includes(q) || st.code.toLowerCase().includes(q));
+    }
+
+    function renderHomeDashboard(container) {
+      const totalStudents = state.classrooms.reduce((sum, c) => sum + c.students.length, 0);
+      const totalSessions = state.classrooms.reduce((sum, c) => sum + c.sessions.length, 0);
+      const totalAssignments = state.classrooms.reduce((sum, c) => sum + c.assignments.length, 0);
+      let submittedCount = 0, missingCount = 0, rewardsPointsGiven = 0, monsterEvolutions = 0;
+
+      state.classrooms.forEach(cls => {
+        ensureClassroomRewardsState(cls);
+        cls.students.forEach(st => {
+          cls.assignments.forEach(asg => {
+            const sub = cls.submissions[st.id]?.[asg.id];
+            if (sub && (sub.status === 'submitted' || sub.status === 'late')) submittedCount++;
+            else missingCount++;
+          });
+          const mon = ensureStudentMonster(cls, st);
+          if ((mon.maxUnlockedStage || 1) > 1) monsterEvolutions++;
+        });
+        (cls.rewardsData.history || []).forEach(h => {
+          if (!h.voided && Number(h.delta) > 0) rewardsPointsGiven += Number(h.delta);
+        });
+      });
+
+      const quickAccessHtml = `
+        <div class="bg-indigo-50/60 border-b border-slate-200 p-4 sm:p-6 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700">KRUREEN HOME • ศูนย์กลางผู้ช่วยครู</span>
+              <h1 class="text-xl sm:text-2xl font-bold text-slate-900 mt-1">สวัสดีคุณครู${escapeHTML(state.settings.teacherName ? ` (${state.settings.teacherName})` : '')}</h1>
+              <p class="text-xs sm:text-sm text-slate-600">เปิดใช้เครื่องมือผู้ช่วยครูได้ทันที หรือเลือกห้องเรียนเพื่อเช็คชื่อ ตรวจงาน ข้อตกลงรางวัล และเลี้ยงตัวละครมอนสเตอร์</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="openAddClassroomModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"><i data-lucide="plus" class="w-4 h-4"></i><span>เพิ่มห้องเรียน</span></button>
+              <button type="button" onclick="goHomeDashboard('weekly')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"><i data-lucide="calendar-range" class="w-4 h-4 text-indigo-600"></i><span>สรุปรายสัปดาห์</span></button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+            <button type="button" onclick="enterClassroom(state.activeClassId, 'attendance')" class="p-3 rounded-2xl bg-white hover:border-indigo-300 border border-slate-200 text-left transition cursor-pointer">
+              <div class="text-indigo-600 font-bold text-xs flex items-center gap-1.5"><i data-lucide="calendar-check-2" class="w-4 h-4"></i>เช็คชื่อ</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">เลือกวัน/ย้อนหลัง</div>
+            </button>
+            <button type="button" onclick="enterClassroom(state.activeClassId, 'assignments')" class="p-3 rounded-2xl bg-white hover:border-indigo-300 border border-slate-200 text-left transition cursor-pointer">
+              <div class="text-emerald-600 font-bold text-xs flex items-center gap-1.5"><i data-lucide="file-plus-2" class="w-4 h-4"></i>ตรวจงาน/คะแนน</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">ค้างส่ง ${missingCount} รายการ</div>
+            </button>
+            <button type="button" onclick="enterClassroom(state.activeClassId, 'rewards')" class="p-3 rounded-2xl bg-white hover:border-indigo-300 border border-slate-200 text-left transition cursor-pointer">
+              <div class="text-amber-600 font-bold text-xs flex items-center gap-1.5"><i data-lucide="award" class="w-4 h-4"></i>Rewards & มอนสเตอร์</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">แต้มรวม ${rewardsPointsGiven}</div>
+            </button>
+            <button type="button" onclick="goHomeDashboard('assistant')" class="p-3 rounded-2xl bg-white hover:border-indigo-300 border border-slate-200 text-left transition cursor-pointer">
+              <div class="text-violet-600 font-bold text-xs flex items-center gap-1.5"><i data-lucide="timer" class="w-4 h-4"></i>จับเวลา/วัดเสียง</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">ใช้ได้ทันที</div>
+            </button>
+            <button type="button" onclick="openImportModal()" class="p-3 rounded-2xl bg-white hover:border-indigo-300 border border-slate-200 text-left transition cursor-pointer">
+              <div class="text-sky-600 font-bold text-xs flex items-center gap-1.5"><i data-lucide="file-up" class="w-4 h-4"></i>นำเข้ารายชื่อ</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Excel / CSV</div>
+            </button>
+            <button type="button" onclick="openExportModal('all')" class="p-3 rounded-2xl bg-white hover:border-indigo-300 border border-slate-200 text-left transition cursor-pointer">
+              <div class="text-rose-600 font-bold text-xs flex items-center gap-1.5"><i data-lucide="download" class="w-4 h-4"></i>ส่งออกรายงาน</div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Excel/CSV/PDF</div>
+            </button>
+          </div>
+        </div>
+      `;
+
+      const classroomsSectionHtml = `
+        <div class="p-4 sm:p-6 border-b border-slate-200 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2"><i data-lucide="school" class="w-5 h-5 text-indigo-600"></i><span>ห้องเรียนของฉัน (My Classrooms)</span></h2>
+            <span class="text-xs text-slate-500">ทั้งหมด ${state.classrooms.length} ห้อง • นักเรียน ${totalStudents} คน</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${state.classrooms.map(cls => {
+              ensureClassroomRewardsState(cls);
+              const pts = (cls.rewardsData.history || []).filter(h => !h.voided && Number(h.delta) > 0).reduce((s, h) => s + Number(h.delta), 0);
+              return `
+                <div class="p-4 rounded-2xl border border-slate-200 hover:border-indigo-300 bg-white shadow-2xs flex flex-col justify-between gap-3 transition">
+                  <div>
+                    <div class="flex items-start justify-between gap-2">
+                      <div>
+                        <h3 class="font-bold text-slate-900 text-base">${escapeHTML(cls.name)}</h3>
+                        <p class="text-xs text-slate-500">${escapeHTML(cls.grade || 'ไม่ระบุชั้น')} • ${escapeHTML(cls.term || '')}</p>
+                      </div>
+                      <span class="px-2.5 py-1 rounded-xl text-xs font-bold bg-indigo-50 text-indigo-700">${cls.students.length} คน</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-2 line-clamp-2">${escapeHTML(cls.description || 'พร้อมใช้งาน')}</p>
+                    <div class="flex flex-wrap gap-1.5 mt-3 text-[11px]">
+                      <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700">เช็คชื่อ ${cls.sessions.length} ครั้ง</span>
+                      <span class="px-2 py-0.5 rounded-lg bg-slate-100 text-slate-700">${cls.assignments.length} ชิ้นงาน</span>
+                      <span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-700 font-semibold">Rewards ${pts} แต้ม</span>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="enterClassroom('${cls.id}', 'attendance')" class="flex-1 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer">เข้าสู่ห้องเรียน</button>
+                    <button type="button" onclick="enterClassroom('${cls.id}', 'rewards')" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold cursor-pointer">Rewards</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      const weeklySectionHtml = `
+        <div class="p-4 sm:p-6 border-b border-slate-200 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2"><i data-lucide="calendar-range" class="w-5 h-5 text-emerald-600"></i><span>สรุปข้อมูลประจำสัปดาห์ (Weekly Summary)</span></h2>
+            <button type="button" onclick="executeExport('csv')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">ส่งออกสรุป CSV</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+            <div class="p-3.5 rounded-2xl bg-slate-50 border"><div class="text-[11px] text-slate-500">เช็คชื่อรวม</div><div class="text-xl font-bold text-slate-900 mt-0.5">${totalSessions} ครั้ง</div></div>
+            <div class="p-3.5 rounded-2xl bg-slate-50 border"><div class="text-[11px] text-slate-500">งานที่สร้าง</div><div class="text-xl font-bold text-slate-900 mt-0.5">${totalAssignments} งาน</div></div>
+            <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-100"><div class="text-[11px] text-emerald-700">ส่งแล้ว/ส่งช้า</div><div class="text-xl font-bold text-emerald-900 mt-0.5">${submittedCount}</div></div>
+            <div class="p-3.5 rounded-2xl bg-rose-50 border border-rose-100"><div class="text-[11px] text-rose-700">งานค้างส่ง</div><div class="text-xl font-bold text-rose-900 mt-0.5">${missingCount}</div></div>
+            <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-100"><div class="text-[11px] text-amber-800">แต้ม Rewards แจก</div><div class="text-xl font-bold text-amber-950 mt-0.5">${rewardsPointsGiven}</div></div>
+            <div class="p-3.5 rounded-2xl bg-violet-50 border border-violet-100"><div class="text-[11px] text-violet-800">มอนสเตอร์โตแล้ว</div><div class="text-xl font-bold text-violet-950 mt-0.5">${monsterEvolutions} ตัว</div></div>
+          </div>
+        </div>
+      `;
+
+      const assistantMountId = 'home-assistant-mount';
+      container.innerHTML = quickAccessHtml + classroomsSectionHtml + weeklySectionHtml + `<div id="${assistantMountId}"></div>`;
+      renderTeacherAssistant(document.getElementById(assistantMountId), getActiveClass(), true);
+    }
+
+    // Teacher Assistant (full features restored & enhanced)
+    let timerIntervalId = null;
+    let noiseAudioCtx = null, noiseAnalyser = null, noiseStream = null, noiseRafId = null, lastNoiseBeepAt = 0;
+
+    function playAlertBeep(freq = 880, durationMs = 240) {
+      if (!state.assistant.timerSoundEnabled && !state.assistant.noiseAlertEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + durationMs / 1000);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + durationMs / 1000);
+      } catch {
+        // ignore audio context errors
+      }
+    }
+
+    function openAssistantTool(toolKey) {
+      state.activeAssistantTool = toolKey;
+      persistState();
+      if (state.viewMode === 'home') renderAll();
+      else switchClassroomTab('assistant');
+    }
+
+    function getRandomPoolStudents(cls) {
+      const src = state.assistant.randomSource || 'all';
+      if (src === 'all') return cls.students;
+      const asgId = state.assistant.randomAssignmentId || cls.assignments[0]?.id;
+      if (!asgId) return cls.students;
+      return cls.students.filter(st => {
+        const stStatus = cls.submissions[st.id]?.[asgId]?.status || 'missing';
+        if (src === 'submitted') return stStatus === 'submitted' || stStatus === 'late';
+        if (src === 'missing') return stStatus === 'missing';
+        return true;
+      });
+    }
+
+    function renderTeacherAssistant(container, cls, isEmbeddedInHome = false) {
+      const tool = state.activeAssistantTool;
+      const btns = [
+        { id: 'random', label: 'สุ่มชื่อ / สุ่มเลขที่' },
+        { id: 'groups', label: 'แบ่งกลุ่ม' },
+        { id: 'timer', label: 'จับเวลา' },
+        { id: 'noise', label: 'วัดเสียงในห้อง' },
+        { id: 'teams', label: 'ให้คะแนนทีม' }
+      ];
+
+      const navHtml = `
+        <div class="p-4 sm:p-5 bg-indigo-50/40 ${isEmbeddedInHome ? '' : 'border-b'} border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-4 h-4 text-indigo-600"></i>
+            <span>ผู้ช่วยครู (Teacher Assistant) • ${escapeHTML(formatClassDisplayName(cls))}</span>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${btns.map(b => `<button type="button" onclick="openAssistantTool('${b.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${tool === b.id ? 'bg-indigo-600 text-white' : 'bg-white text-slate-700 border border-slate-200'}">${b.label}</button>`).join('')}
+          </div>
+        </div>
+      `;
+
+      let body = '';
+      if (tool === 'random') {
+        const pool = getRandomPoolStudents(cls);
+        const drawnSet = new Set(state.assistant.drawnStudentIds || []);
+        const available = state.assistant.noRepeatRandom ? pool.filter(s => !drawnSet.has(s.id)) : pool;
+        const picked = state.assistant.pickedStudent;
+        const isNumberMode = state.assistant.randomMode === 'number';
+        const displayHeadline = picked
+          ? (isNumberMode ? `เลขที่ ${picked.no} • ${escapeHTML(picked.name)}` : `${picked.no}. ${escapeHTML(picked.name)}`)
+          : (isNumberMode ? 'กดปุ่มเพื่อสุ่มเลขที่นักเรียน' : 'กดปุ่มเพื่อสุ่มชื่อนักเรียน');
+
+        body = `
+          <div class="p-5 sm:p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold text-slate-700">โหมดการสุ่ม:</span>
+                <button type="button" onclick="state.assistant.randomMode='name';persistState();renderAll();"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${!isNumberMode ? 'bg-indigo-600 text-white' : 'bg-white text-slate-700 border border-slate-200'}">สุ่มชื่อ</button>
+                <button type="button" onclick="state.assistant.randomMode='number';persistState();renderAll();"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${isNumberMode ? 'bg-indigo-600 text-white' : 'bg-white text-slate-700 border border-slate-200'}">สุ่มเลขที่</button>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-xs">
+                <select onchange="state.assistant.randomSource=this.value;persistState();renderAll();" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-semibold">
+                  <option value="all" ${state.assistant.randomSource === 'all' ? 'selected' : ''}>นักเรียนทั้งหมดในห้อง</option>
+                  <option value="submitted" ${state.assistant.randomSource === 'submitted' ? 'selected' : ''}>นักเรียนที่ส่งงานแล้ว</option>
+                  <option value="missing" ${state.assistant.randomSource === 'missing' ? 'selected' : ''}>นักเรียนที่ยังไม่ส่งงาน</option>
+                </select>
+                ${state.assistant.randomSource !== 'all' && cls.assignments.length > 0 ? `
+                  <select onchange="state.assistant.randomAssignmentId=this.value;persistState();" class="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white font-semibold">
+                    ${cls.assignments.map(a => `<option value="${a.id}" ${state.assistant.randomAssignmentId === a.id ? 'selected' : ''}>${escapeHTML(a.title)}</option>`).join('')}
+                  </select>
+                ` : ''}
+                <label class="inline-flex items-center gap-1.5 font-semibold cursor-pointer bg-white px-2.5 py-1.5 rounded-xl border border-slate-200">
+                  <input type="checkbox" ${state.assistant.noRepeatRandom ? 'checked' : ''} onchange="state.assistant.noRepeatRandom=this.checked;persistState();renderAll();" class="rounded text-indigo-600" />
+                  <span>ไม่สุ่มซ้ำ</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="p-6 rounded-2xl bg-gradient-to-br from-indigo-50/70 to-violet-50/60 border border-indigo-100 text-center space-y-4">
+              <div class="text-xs font-semibold text-slate-500">เหลือในรอบสุ่ม ${available.length} / ${pool.length} คน</div>
+              <div id="random-picked-display" class="text-2xl sm:text-4xl font-extrabold text-indigo-900 min-h-[3rem] flex items-center justify-center">${displayHeadline}</div>
+              <div class="flex flex-wrap justify-center gap-2">
+                <button type="button" onclick="startRandomSpin()" class="px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm cursor-pointer shadow-sm">
+                  ${isNumberMode ? 'สุ่มเลขที่เลย' : 'สุ่มชื่อเลย'}
+                </button>
+                <button type="button" onclick="resetRandomPool()" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold text-xs cursor-pointer">
+                  รีเซ็ตการสุ่ม
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (tool === 'groups') {
+        const groups = state.assistant.generatedGroups || [];
+        body = `
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center gap-2">
+              <label class="text-xs font-bold text-slate-700">จำนวนกลุ่ม:</label>
+              <select onchange="state.assistant.groupCount=parseInt(this.value,10);persistState();" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold">
+                ${[2,3,4,5,6,7,8].map(n => `<option value="${n}" ${state.assistant.groupCount===n?'selected':''}>${n} กลุ่ม</option>`).join('')}
+              </select>
+              <button type="button" onclick="generateBalancedGroups()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">สุ่มแบ่งกลุ่ม</button>
+              <button type="button" onclick="copyGroupsResult()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold cursor-pointer">คัดลอกรายกลุ่ม</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              ${groups.map((g, i) => `
+                <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70">
+                  <div class="font-bold text-xs text-indigo-700 mb-1.5">กลุ่มที่ ${i+1} (${g.length} คน)</div>
+                  <div class="space-y-1">${g.map(s => `<div class="text-xs text-slate-800">${s.no}. ${escapeHTML(s.name)}</div>`).join('')}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (tool === 'timer') {
+        const rem = Math.max(0, Number(state.assistant.timerRemainingSeconds) || 0);
+        const m = String(Math.floor(rem / 60)).padStart(2, '0');
+        const s = String(rem % 60).padStart(2, '0');
+        const initMin = Math.floor((state.assistant.timerInitialSeconds || 300) / 60);
+        const initSec = (state.assistant.timerInitialSeconds || 300) % 60;
+        body = `
+          <div class="p-5 sm:p-6 text-center space-y-5">
+            <div id="timer-clock-text" class="text-5xl sm:text-6xl font-extrabold text-slate-900 tabular-nums">${m}:${s}</div>
+            <div class="flex flex-wrap justify-center gap-2">
+              ${[1,3,5,10,15,20].map(min => `<button type="button" onclick="setTimerPreset(${min})" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold cursor-pointer">${min} นาที</button>`).join('')}
+            </div>
+            <div class="flex flex-wrap items-center justify-center gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-200 max-w-md mx-auto text-xs">
+              <span class="font-semibold text-slate-700">กำหนดเอง:</span>
+              <input id="custom-timer-min" type="number" min="0" max="180" value="${initMin}" class="w-16 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-center font-bold" />
+              <span>นาที</span>
+              <input id="custom-timer-sec" type="number" min="0" max="59" value="${initSec}" class="w-16 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-center font-bold" />
+              <span>วินาที</span>
+              <button type="button" onclick="applyCustomTimer()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold cursor-pointer">ตั้งเวลา</button>
+            </div>
+            <div class="flex flex-wrap justify-center gap-2">
+              <button type="button" onclick="startOrResumeTimer()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">Start / Resume</button>
+              <button type="button" onclick="pauseTimer()" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer">Pause</button>
+              <button type="button" onclick="resetTimer()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold cursor-pointer">Reset</button>
+              <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-semibold cursor-pointer">
+                <input type="checkbox" ${state.assistant.timerSoundEnabled ? 'checked' : ''} onchange="state.assistant.timerSoundEnabled=this.checked;persistState();" class="rounded text-indigo-600" />
+                <span>เสียงเตือนหมดเวลา</span>
+              </label>
+            </div>
+          </div>
+        `;
+      } else if (tool === 'noise') {
+        const threshold = Number(state.assistant.noiseThreshold) || 65;
+        body = `
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="font-bold text-slate-700">เกณฑ์ระดับเสียงเตือน (0-100):</label>
+                <input id="noise-threshold-input" type="number" min="10" max="100" value="${threshold}" onchange="state.assistant.noiseThreshold=Math.min(100,Math.max(10,parseInt(this.value,10)||65));persistState();" class="w-20 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white font-bold text-center" />
+                <label class="inline-flex items-center gap-1.5 font-semibold cursor-pointer bg-white px-2.5 py-1.5 rounded-lg border border-slate-200">
+                  <input type="checkbox" ${state.assistant.noiseAlertEnabled ? 'checked' : ''} onchange="state.assistant.noiseAlertEnabled=this.checked;persistState();" class="rounded text-rose-600" />
+                  <span>เสียงเตือนเมื่อเกินเกณฑ์</span>
+                </label>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="startNoiseMeter()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer">เริ่มวัดเสียง</button>
+                <button type="button" onclick="stopNoiseMeter()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-semibold cursor-pointer">หยุดวัด</button>
+              </div>
+            </div>
+            <div class="w-full h-7 rounded-full bg-slate-200 overflow-hidden border border-slate-300/60">
+              <div id="noise-level-bar" class="h-full bg-emerald-500 transition-all duration-100" style="width:0%"></div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span>ระดับสัญญาณไมโครโฟน (ดัชนีประมาณ ไม่ใช่ค่า dB ที่ผ่านการ Calibrate): <strong id="noise-level-value">0</strong> / เกณฑ์ <strong>${threshold}</strong></span>
+              <span id="noise-status-text" class="font-bold text-emerald-700">พร้อมวัดระดับเสียงในห้องเรียน</span>
+            </div>
+          </div>
+        `;
+      } else {
+        const teamCount = Number(state.assistant.teamCount) || 4;
+        const step = Number(state.assistant.teamStep) || 1;
+        body = `
+          <div class="p-5 sm:p-6 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="font-bold text-slate-700">จำนวนทีม:</label>
+                <select onchange="setAssistantTeamCount(parseInt(this.value,10))" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white font-bold">
+                  ${[2,3,4,5,6,7,8].map(n => `<option value="${n}" ${teamCount===n?'selected':''}>${n} ทีม</option>`).join('')}
+                </select>
+                <label class="font-bold text-slate-700 ml-2">บวก/ลบทีละ:</label>
+                <select onchange="state.assistant.teamStep=parseInt(this.value,10);persistState();" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white font-bold">
+                  ${[1,2,3,5,10].map(v => `<option value="${v}" ${step===v?'selected':''}>${v} แต้ม</option>`).join('')}
+                </select>
+              </div>
+              <button type="button" onclick="resetAssistantTeams()" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-bold cursor-pointer">รีเซ็ตคะแนนทีม</button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              ${(state.assistant.teams || []).map(t => `
+                <div class="p-4 rounded-2xl border border-slate-200 bg-white text-center space-y-2.5 shadow-2xs">
+                  <input type="text" value="${escapeHTML(t.name)}" onchange="renameAssistantTeam('${t.id}', this.value)"
+                    class="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 text-center font-bold text-sm text-slate-800" title="แก้ไขชื่อทีม" />
+                  <div class="text-3xl font-extrabold text-indigo-700">${t.score}</div>
+                  <div class="flex justify-center gap-2">
+                    <button type="button" onclick="adjustTeamScore('${t.id}', -1)" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold cursor-pointer">-${step}</button>
+                    <button type="button" onclick="adjustTeamScore('${t.id}', 1)" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">+${step}</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+      container.innerHTML = navHtml + body;
+    }
+
+    function startRandomSpin() {
+      const cls = getActiveClass();
+      const pool = getRandomPoolStudents(cls);
+      if (!pool.length) { showToast('ไม่มีนักเรียนในกลุ่มที่เลือก', 'error'); return; }
+      const drawnSet = new Set(state.assistant.drawnStudentIds || []);
+      let candidates = state.assistant.noRepeatRandom ? pool.filter(s => !drawnSet.has(s.id)) : pool;
+      if (!candidates.length) {
+        showToast('สุ่มครบทุกคนในรอบนี้แล้ว กดรีเซ็ตเพื่อเริ่มรอบใหม่', 'error');
+        return;
+      }
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      state.assistant.pickedStudent = chosen;
+      if (state.assistant.noRepeatRandom && !drawnSet.has(chosen.id)) {
+        state.assistant.drawnStudentIds = [...(state.assistant.drawnStudentIds || []), chosen.id];
+      }
+      persistState();
+      renderAll();
+    }
+
+    function resetRandomPool() {
+      state.assistant.drawnStudentIds = [];
+      state.assistant.pickedStudent = null;
+      persistState();
+      renderAll();
+      showToast('รีเซ็ตการสุ่มแล้ว');
+    }
+
+    function generateBalancedGroups() {
+      const cls = getActiveClass();
+      if (!cls.students.length) return;
+      const k = Math.min(state.assistant.groupCount || 2, cls.students.length);
+      const shuffled = [...cls.students].sort(() => Math.random() - 0.5);
+      const buckets = Array.from({ length: k }, () => []);
+      shuffled.forEach((s, idx) => buckets[idx % k].push(s));
+      state.assistant.generatedGroups = buckets;
+      persistState();
+      renderAll();
+    }
+
+    function copyGroupsResult() {
+      const groups = state.assistant.generatedGroups || [];
+      if (!groups.length) { showToast('ยังไม่มีผลการแบ่งกลุ่ม', 'error'); return; }
+      const text = groups.map((g, i) => `กลุ่มที่ ${i + 1}: ${g.map(s => `${s.no}. ${s.name}`).join(', ')}`).join('\n');
+      navigator.clipboard?.writeText(text).then(() => showToast('คัดลอกผลการแบ่งกลุ่มแล้ว')).catch(() => showToast('ไม่สามารถคัดลอกอัตโนมัติได้', 'error'));
+    }
+
+    function setTimerPreset(min) {
+      state.assistant.timerRunning = false;
+      state.assistant.timerInitialSeconds = min * 60;
+      state.assistant.timerRemainingSeconds = min * 60;
+      persistState();
+      renderAll();
+    }
+
+    function applyCustomTimer() {
+      const minVal = Math.max(0, parseInt(document.getElementById('custom-timer-min')?.value, 10) || 0);
+      const secVal = Math.min(59, Math.max(0, parseInt(document.getElementById('custom-timer-sec')?.value, 10) || 0));
+      const totalSec = minVal * 60 + secVal;
+      if (totalSec <= 0) { showToast('กรุณากำหนดเวลามากกว่า 0 วินาที', 'error'); return; }
+      state.assistant.timerRunning = false;
+      state.assistant.timerInitialSeconds = totalSec;
+      state.assistant.timerRemainingSeconds = totalSec;
+      persistState();
+      renderAll();
+      showToast(`ตั้งเวลา ${minVal} นาที ${secVal} วินาทีแล้ว`);
+    }
+
+    function startOrResumeTimer() {
+      if (state.assistant.timerRemainingSeconds <= 0) {
+        state.assistant.timerRemainingSeconds = state.assistant.timerInitialSeconds || 300;
+      }
+      state.assistant.timerRunning = true;
+      persistState();
+      if (!timerIntervalId) {
+        timerIntervalId = setInterval(() => {
+          if (!state.assistant.timerRunning) return;
+          if (state.assistant.timerRemainingSeconds > 0) {
+            state.assistant.timerRemainingSeconds--;
+            const el = document.getElementById('timer-clock-text');
+            if (el) {
+              const m = String(Math.floor(state.assistant.timerRemainingSeconds / 60)).padStart(2, '0');
+              const s = String(state.assistant.timerRemainingSeconds % 60).padStart(2, '0');
+              el.textContent = `${m}:${s}`;
+            }
+          } else {
+            state.assistant.timerRunning = false;
+            persistState();
+            if (state.assistant.timerSoundEnabled) {
+              playAlertBeep(960, 450);
+            }
+            showToast('หมดเวลาแล้วครับ!');
+            renderAll();
+          }
+        }, 1000);
+      }
+    }
+
+    function pauseTimer() {
+      state.assistant.timerRunning = false;
+      persistState();
+    }
+
+    function resetTimer() {
+      state.assistant.timerRunning = false;
+      state.assistant.timerRemainingSeconds = state.assistant.timerInitialSeconds || 300;
+      persistState();
+      renderAll();
+    }
+
+    function stopNoiseMeter() {
+      if (noiseRafId) { cancelAnimationFrame(noiseRafId); noiseRafId = null; }
+      if (noiseStream) { noiseStream.getTracks().forEach(t => t.stop()); noiseStream = null; }
+      if (noiseAudioCtx) { noiseAudioCtx.close().catch(() => {}); noiseAudioCtx = null; }
+      noiseAnalyser = null;
+      const bar = document.getElementById('noise-level-bar');
+      const val = document.getElementById('noise-level-value');
+      const st = document.getElementById('noise-status-text');
+      if (bar) bar.style.width = '0%';
+      if (val) val.textContent = '0';
+      if (st) st.textContent = 'หยุดการวัดเสียงแล้ว';
+    }
+
+    async function startNoiseMeter() {
+      stopNoiseMeter();
+      try {
+        noiseStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        noiseAudioCtx = new AudioCtx();
+        const src = noiseAudioCtx.createMediaStreamSource(noiseStream);
+        noiseAnalyser = noiseAudioCtx.createAnalyser();
+        noiseAnalyser.fftSize = 256;
+        src.connect(noiseAnalyser);
+        const arr = new Uint8Array(noiseAnalyser.frequencyBinCount);
+        const loop = () => {
+          if (!noiseAnalyser) return;
+          noiseAnalyser.getByteFrequencyData(arr);
+          const avg = arr.reduce((a, b) => a + b, 0) / arr.length;
+          const level = Math.min(100, Math.round((avg / 140) * 100));
+          const threshold = Number(state.assistant.noiseThreshold) || 65;
+          const over = level >= threshold;
+          const bar = document.getElementById('noise-level-bar');
+          const val = document.getElementById('noise-level-value');
+          const st = document.getElementById('noise-status-text');
+          if (bar) {
+            bar.style.width = `${level}%`;
+            bar.className = `h-full transition-all duration-100 ${over ? 'bg-rose-600' : level >= Math.max(20, threshold - 15) ? 'bg-amber-500' : 'bg-emerald-500'}`;
+          }
+          if (val) val.textContent = String(level);
+          if (st) {
+            st.textContent = over ? 'เสียงดังเกินเกณฑ์ที่กำหนด!' : level >= Math.max(20, threshold - 15) ? 'เริ่มมีเสียงดังนะ' : 'ห้องเรียนเงียบดี';
+            st.className = `font-bold ${over ? 'text-rose-600' : 'text-emerald-700'}`;
+          }
+          if (over && state.assistant.noiseAlertEnabled) {
+            const nowMs = Date.now();
+            if (nowMs - lastNoiseBeepAt > 1600) {
+              lastNoiseBeepAt = nowMs;
+              playAlertBeep(1040, 260);
+            }
+          }
+          noiseRafId = requestAnimationFrame(loop);
+        };
+        noiseRafId = requestAnimationFrame(loop);
+      } catch {
+        showToast('ไม่สามารถเข้าถึงไมโครโฟนได้', 'error');
+      }
+    }
+
+    function setAssistantTeamCount(count) {
+      const n = Math.min(8, Math.max(2, parseInt(count, 10) || 4));
+      state.assistant.teamCount = n;
+      const existing = state.assistant.teams || [];
+      const nextTeams = [];
+      for (let i = 0; i < n; i++) {
+        nextTeams.push(existing[i] || { id: `team-${i + 1}-${Date.now()}`, name: `ทีมที่ ${i + 1}`, score: 0 });
+      }
+      state.assistant.teams = nextTeams;
+      persistState();
+      renderAll();
+    }
+
+    function renameAssistantTeam(teamId, newName) {
+      const t = (state.assistant.teams || []).find(x => x.id === teamId);
+      if (!t) return;
+      const trimmed = String(newName || '').trim();
+      if (trimmed) t.name = trimmed;
+      persistState();
+    }
+
+    function adjustTeamScore(teamId, dir) {
+      const t = state.assistant.teams.find(x => x.id === teamId);
+      if (!t) return;
+      t.score += dir * (state.assistant.teamStep || 1);
+      persistState();
+      renderAll();
+    }
+
+    async function resetAssistantTeams() {
+      const ok = await showConfirmDialog({
+        title: 'ยืนยันการรีเซ็ตคะแนนทีม',
+        message: 'ต้องการรีเซ็ตคะแนนของทุกทีมกลับเป็น 0 หรือไม่?',
+        okText: 'รีเซ็ตคะแนน',
+        danger: true
+      });
+      if (!ok) return;
+      (state.assistant.teams || []).forEach(t => { t.score = 0; });
+      persistState();
+      renderAll();
+      showToast('รีเซ็ตคะแนนทีมแล้ว');
+    }
+
+    // Rewards, Agreements, Edit/Delete Points & Monster Growth
+    function openRewardsSubTab(subTab) {
+      const cls = getActiveClass();
+      ensureClassroomRewardsState(cls);
+      cls.rewardsData.activeSubTab = subTab;
+      state.viewMode = 'classroom';
+      state.activeTab = 'rewards';
+      persistState();
+      renderAll();
+    }
+
+    function getStudentRewardsStats(cls, student, idx = 0) {
+      ensureClassroomRewardsState(cls);
+      const rw = cls.rewardsData;
+      const mon = ensureStudentMonster(cls, student, idx);
+      let earned = 0, spent = 0;
+      (rw.history || []).forEach(h => {
+        if (h.voided || h.studentId !== student.id) return;
+        const d = Number(h.delta) || 0;
+        if (d > 0) earned += d;
+        else if (d < 0) spent += Math.abs(d);
+      });
+      const currentPoints = rw.allowNegativePoints ? (earned - spent) : Math.max(0, earned - spent);
+      const stages = [...(rw.growthStages || DEFAULT_GROWTH_STAGES)].sort((a, b) => a.minPoints - b.minPoints);
+      let matchedStage = stages[0];
+      stages.forEach(st => { if (earned >= st.minPoints) matchedStage = st; });
+      if (rw.keepUnlockedStageOnScoreDrop && (mon.maxUnlockedStage || 1) > matchedStage.stage) {
+        matchedStage = stages.find(s => s.stage === mon.maxUnlockedStage) || matchedStage;
+      } else if (matchedStage.stage > (mon.maxUnlockedStage || 1)) {
+        mon.maxUnlockedStage = matchedStage.stage;
+      }
+      const nextStage = stages.find(s => s.stage === matchedStage.stage + 1) || null;
+      const pointsNeeded = nextStage ? Math.max(0, nextStage.minPoints - earned) : 0;
+      const progressPct = nextStage
+        ? Math.min(100, Math.max(5, Math.round(((earned - matchedStage.minPoints) / Math.max(1, nextStage.minPoints - matchedStage.minPoints)) * 100)))
+        : 100;
+      const species = MONSTER_SPECIES.find(sp => sp.id === mon.speciesId) || MONSTER_SPECIES[0];
+      const sprite = species.stages[Math.min(species.stages.length - 1, Math.max(0, matchedStage.stage - 1))];
+      return { earnedPoints: earned, currentPoints, currentStage: matchedStage, nextStage, pointsNeeded, progressPct, monster: mon, species, sprite };
+    }
+
+    function renderKrureenRewardsView(container, cls) {
+      ensureClassroomRewardsState(cls);
+      const rw = cls.rewardsData;
+      const subTabs = [
+        { id: 'overview', label: 'มอนสเตอร์และแต้ม' },
+        { id: 'agreements', label: 'ข้อตกลงรางวัลห้องเรียน' },
+        { id: 'history', label: 'ประวัติคะแนน (แก้ไข/ลบ)' },
+        { id: 'settings', label: 'ตั้งค่า Rewards' }
+      ];
+      const topHtml = `
+        <div class="p-4 sm:p-5 bg-gradient-to-r from-fuchsia-50 via-indigo-50 to-emerald-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div class="font-bold text-slate-900">KRUREEN Rewards • ${escapeHTML(formatClassDisplayName(cls))}</div>
+            <div class="text-xs text-slate-500">สะสมแต้มเติบโตตัวละครมอนสเตอร์ และแลกรางวัลตามข้อตกลงของห้อง</div>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${subTabs.map(s => `<button type="button" onclick="openRewardsSubTab('${s.id}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer ${rw.activeSubTab === s.id ? 'bg-indigo-600 text-white' : 'bg-white text-slate-700 border border-slate-200'}">${s.label}</button>`).join('')}
+          </div>
+        </div>
+      `;
+
+      let bodyHtml = '';
+      if (rw.activeSubTab === 'agreements') {
+        bodyHtml = `
+          <div class="p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-900 text-sm sm:text-base">ข้อตกลงรางวัลประจำห้องเรียน (Classroom Reward Agreement)</h3>
+              <button type="button" onclick="openRewardItemModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-semibold cursor-pointer">+ เพิ่มข้อตกลง / รางวัล</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${(rw.rewards || []).map(item => `
+                <div class="p-4 rounded-2xl border bg-white space-y-2.5 flex flex-col justify-between">
+                  <div class="space-y-1">
+                    <div class="flex items-center justify-between">
+                      <span class="text-2xl">${escapeHTML(item.emoji)}</span>
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-700">${escapeHTML(item.category || 'ข้อตกลง')}</span>
+                    </div>
+                    <div class="font-bold text-sm text-slate-900">${escapeHTML(item.name)}</div>
+                    <p class="text-xs text-slate-500">${escapeHTML(item.description || '')}</p>
+                    <div class="text-[11px] text-slate-600 pt-1">เงื่อนไข: <strong>${escapeHTML(item.condition || 'ตามข้อตกลงห้อง')}</strong></div>
+                    <div class="text-[11px] text-slate-500">ช่วงเวลา: ${escapeHTML(item.windowLabel || 'ยืดหยุ่น')} • คงเหลือ ${item.stock}</div>
+                  </div>
+                  <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+                    <span class="text-xs font-bold text-amber-700">${item.cost} แต้ม</span>
+                    <div class="flex gap-1.5">
+                      <button type="button" onclick="openRewardItemModal('${item.id}')" class="px-2.5 py-1 rounded-lg border text-xs font-semibold cursor-pointer">แก้ไข</button>
+                      <button type="button" onclick="openRedeemModal('${item.id}')" class="px-3 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold cursor-pointer">แลกรางวัล</button>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else if (rw.activeSubTab === 'history') {
+        const list = [...(rw.history || [])].reverse();
+        bodyHtml = `
+          <div class="p-5 space-y-3">
+            <h3 class="font-bold text-slate-900 text-sm sm:text-base">ประวัติคะแนนทั้งหมด (แก้ไขและลบรายการได้)</h3>
+            ${list.length === 0 ? '<div class="text-xs text-slate-400 text-center py-8">ยังไม่มีรายการบันทึกคะแนน</div>' : `
+              <div class="space-y-2">
+                ${list.map(h => `
+                  <div class="p-3.5 rounded-2xl border bg-slate-50/70 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs ${h.voided ? 'opacity-60' : ''}">
+                    <div>
+                      <div class="font-bold text-slate-900">${escapeHTML(h.studentName)} • <span class="text-indigo-700">${escapeHTML(h.reason)}</span> ${h.voided ? '<span class="ml-1 px-2 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px]">ลบรายการแล้ว</span>' : ''}</div>
+                      <div class="text-[11px] text-slate-500">วันที่ ${escapeHTML(h.recordedDate || h.timestamp)} ${h.note ? `• หมายเหตุ: ${escapeHTML(h.note)}` : ''}</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="font-extrabold text-sm ${h.delta >= 0 ? 'text-emerald-700' : 'text-rose-700'}">${h.delta >= 0 ? `+${h.delta}` : h.delta}</span>
+                      ${!h.voided ? `
+                        <button type="button" onclick="openEditRewardHistory('${h.id}')" class="px-2.5 py-1 rounded-lg bg-white border text-slate-700 font-semibold cursor-pointer">แก้ไข</button>
+                        <button type="button" onclick="confirmVoidRewardHistory('${h.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 font-semibold cursor-pointer">ลบ</button>
+                      ` : ''}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        `;
+      } else if (rw.activeSubTab === 'settings') {
+        bodyHtml = `
+          <div class="p-5 space-y-4 max-w-xl">
+            <h3 class="font-bold text-slate-900 text-sm sm:text-base">ตั้งค่าระบบ Rewards และตัวละครมอนสเตอร์</h3>
+            <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+              <input type="checkbox" ${rw.keepUnlockedStageOnScoreDrop ? 'checked' : ''} onchange="rw.keepUnlockedStageOnScoreDrop=this.checked;persistState();showToast('อัปเดตการตั้งค่าแล้ว');" class="w-4 h-4 rounded text-indigo-600" />
+              <span>คงขั้นตัวละครที่ปลดล็อกไว้แล้ว แม้คะแนนลดลง (ไม่ลดขั้นย้อนหลัง)</span>
+            </label>
+            <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+              <input type="checkbox" ${rw.allowNegativePoints ? 'checked' : ''} onchange="rw.allowNegativePoints=this.checked;persistState();showToast('อัปเดตการตั้งค่าแล้ว');" class="w-4 h-4 rounded text-indigo-600" />
+              <span>อนุญาตให้คะแนนคงเหลือติดลบได้</span>
+            </label>
+          </div>
+        `;
+      } else {
+        bodyHtml = `
+          <div class="p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${cls.students.map((st, idx) => {
+              const info = getStudentRewardsStats(cls, st, idx);
+              return `
+                <div class="p-4 rounded-2xl border border-slate-200 bg-white space-y-3 shadow-2xs">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="flex items-center gap-3">
+                      <div class="w-12 h-12 rounded-2xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-2xl animate-evolve">${escapeHTML(info.sprite)}</div>
+                      <div>
+                        <div class="text-xs text-slate-400 font-semibold">เลขที่ ${st.no} • ${escapeHTML(st.name)}</div>
+                        <div class="font-bold text-sm text-indigo-950">${escapeHTML(info.monster.monsterName)}</div>
+                        <div class="text-[11px] font-semibold text-violet-700">Stage ${info.currentStage.stage}: ${escapeHTML(info.currentStage.title)}</div>
+                      </div>
+                    </div>
+                    <button type="button" onclick="openMonsterCustomizeModal('${st.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer" title="ตั้งชื่อ/เปลี่ยนตัวละคร"><i data-lucide="wand-2" class="w-4 h-4"></i></button>
+                  </div>
+
+                  <div class="space-y-1">
+                    <div class="flex justify-between text-[11px] font-semibold text-slate-600">
+                      <span>แต้มสะสม: ${info.earnedPoints} • พร้อมแลก: ${info.currentPoints}</span>
+                      <span>${info.progressPct}%</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                      <div class="h-full bg-gradient-to-r from-indigo-500 to-violet-500 rounded-full transition-all" style="width:${info.progressPct}%"></div>
+                    </div>
+                    <div class="text-[11px] text-indigo-700 font-medium">
+                      ${info.nextStage ? `อีก ${info.pointsNeeded} แต้ม เจ้าตัวน้อยจะเติบโตเป็น ${escapeHTML(info.nextStage.title)}!` : 'เติบโตถึงขั้นสูงสุดแล้ว!'}
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap gap-1.5 pt-1">
+                    <button type="button" onclick="quickGiveStudentPoints('${st.id}', 1, 'ตอบคำถามถูกต้อง')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold cursor-pointer">+1</button>
+                    <button type="button" onclick="quickGiveStudentPoints('${st.id}', 2, 'มีความตั้งใจเรียน')" class="px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold cursor-pointer">+2</button>
+                    <button type="button" onclick="quickGiveStudentPoints('${st.id}', 5, 'มีพัฒนาการที่ดี')" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold cursor-pointer">+5</button>
+                    <button type="button" onclick="openRewardsPointModal('single', '${st.id}', 1)" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">กำหนดเอง</button>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }
+      container.innerHTML = topHtml + bodyHtml;
+    }
+
+    function openRewardsPointModal(mode = 'single', preselectStudentId = null, defaultDelta = 1, editEntryId = '') {
+      const cls = getActiveClass();
+      ensureClassroomRewardsState(cls);
+      if (!cls.students.length && !editEntryId) return;
+      document.getElementById('rw-point-mode').value = mode;
+      document.getElementById('rw-edit-entry-id').value = editEntryId;
+      document.getElementById('rw-point-date').value = getTodayISO();
+
+      const sel = document.getElementById('rw-point-student-id');
+      sel.innerHTML = cls.students.map(s => `<option value="${s.id}" ${s.id === preselectStudentId ? 'selected' : ''}>${s.no}. ${escapeHTML(s.name)}</option>`).join('');
+
+      const singleBox = document.getElementById('rw-single-student-box');
+      const multiBox = document.getElementById('rw-multi-student-box');
+      const classBox = document.getElementById('rw-class-preview-box');
+      singleBox.classList.add('hidden');
+      multiBox.classList.add('hidden');
+      classBox.classList.add('hidden');
+
+      if (editEntryId) {
+        const entry = cls.rewardsData.history.find(h => h.id === editEntryId);
+        if (!entry) return;
+        document.getElementById('rewards-point-modal-title').textContent = 'แก้ไขรายการคะแนน';
+        singleBox.classList.remove('hidden');
+        sel.value = entry.studentId;
+        document.getElementById('rw-point-delta').value = String(entry.delta);
+        document.getElementById('rw-point-date').value = entry.recordedDate || getTodayISO();
+        document.getElementById('rw-point-note').value = entry.note || '';
+        const reasonSel = document.getElementById('rw-point-reason-select');
+        const hasOption = Array.from(reasonSel.options).some(o => o.value === entry.reason);
+        if (hasOption) {
+          reasonSel.value = entry.reason;
+          document.getElementById('rw-custom-reason-box').classList.add('hidden');
+        } else {
+          reasonSel.value = '__custom__';
+          document.getElementById('rw-custom-reason-box').classList.remove('hidden');
+          document.getElementById('rw-custom-reason-input').value = entry.reason;
+        }
+      } else {
+        document.getElementById('rewards-point-modal-title').textContent = mode === 'class' ? 'ให้คะแนนทั้งห้อง' : mode === 'multi' ? 'ให้คะแนนหลายคนพร้อมกัน' : 'ให้คะแนนรายบุคคล';
+        document.getElementById('rw-point-delta').value = String(defaultDelta);
+        document.getElementById('rw-point-note').value = '';
+        if (mode === 'class') {
+          classBox.classList.remove('hidden');
+          document.getElementById('rw-class-preview-list').innerHTML = cls.students.map(s => `<span class="px-2 py-1 rounded bg-white border text-xs">${s.no}. ${escapeHTML(s.name)}</span>`).join('');
+        } else if (mode === 'multi') {
+          multiBox.classList.remove('hidden');
+          document.getElementById('rw-multi-student-list').innerHTML = cls.students.map(s => `<label class="inline-flex items-center gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border cursor-pointer"><input type="checkbox" class="rw-multi-chk rounded text-indigo-600" value="${s.id}" /><span>${s.no}. ${escapeHTML(s.name)}</span></label>`).join('');
+        } else {
+          singleBox.classList.remove('hidden');
+        }
+      }
+      openModal('modal-rewards-points');
+    }
+
+    function openEditRewardHistory(entryId) {
+      openRewardsPointModal('single', null, 1, entryId);
+    }
+
+    async function confirmVoidRewardHistory(entryId) {
+      const cls = getActiveClass();
+      ensureClassroomRewardsState(cls);
+      const entry = cls.rewardsData.history.find(h => h.id === entryId);
+      if (!entry || entry.voided) return;
+      const ok = await showConfirmDialog({
+        title: 'ยืนยันการลบรายการคะแนน',
+        message: `ต้องการลบรายการของ "${entry.studentName}" (${entry.delta >= 0 ? `+${entry.delta}` : entry.delta} แต้ม • ${entry.reason}) หรือไม่?`,
+        okText: 'ยืนยันลบคะแนน',
+        danger: true
+      });
+      if (!ok) return;
+      entry.voided = true;
+      entry.voidedAt = nowThaiStamp();
+      cls.rewardsData.auditLog.push({ id: 'aud-' + Date.now(), action: 'delete', entryId, studentName: entry.studentName, delta: entry.delta, timestamp: nowThaiStamp() });
+      persistState();
+      renderAll();
+      showToast('ลบรายการคะแนนและคำนวณยอดสะสมใหม่แล้ว');
+    }
+
+    function toggleCustomReasonInput() {
+      const box = document.getElementById('rw-custom-reason-box');
+      if (document.getElementById('rw-point-reason-select').value === '__custom__') box.classList.remove('hidden');
+      else box.classList.add('hidden');
+    }
+
+    function quickGiveStudentPoints(studentId, points, reason) {
+      const cls = getActiveClass();
+      ensureClassroomRewardsState(cls);
+      const stIdx = cls.students.findIndex(s => s.id === studentId);
+      const st = cls.students[stIdx];
+      if (!st) return;
+      const prevStats = getStudentRewardsStats(cls, st, stIdx);
+      cls.rewardsData.history.push({
+        id: 'rwh-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+        recordedDate: getTodayISO(),
+        timestamp: nowThaiStamp(),
+        studentId: st.id,
+        studentName: st.name,
+        delta: Number(points),
+        reason,
+        note: '',
+        voided: false
+      });
+      const nextStats = getStudentRewardsStats(cls, st, stIdx);
+      persistState();
+      renderAll();
+      if (nextStats.currentStage.stage > prevStats.currentStage.stage) {
+        showToast(`${nextStats.monster.monsterName} เติบโตเป็น ${nextStats.currentStage.title} แล้ว!`);
+      } else {
+        showToast(`ให้ +${points} แต้มแก่ ${st.name} แล้ว`);
+      }
+    }
+
+    function submitRewardsPointsForm(e) {
+      e.preventDefault();
+      const cls = getActiveClass();
+      ensureClassroomRewardsState(cls);
+      const mode = document.getElementById('rw-point-mode').value;
+      const editId = document.getElementById('rw-edit-entry-id').value;
+      const delta = parseInt(document.getElementById('rw-point-delta').value, 10);
+      if (!Number.isFinite(delta) || delta === 0) { showToast('กรุณาระบุจำนวนคะแนนที่ไม่ใช่ 0', 'error'); return; }
+      const recordedDate = document.getElementById('rw-point-date').value || getTodayISO();
+      const note = document.getElementById('rw-point-note').value.trim();
+      const reasonSel = document.getElementById('rw-point-reason-select').value;
+      const reason = reasonSel === '__custom__' ? (document.getElementById('rw-custom-reason-input').value.trim() || 'คะแนนพิเศษ') : reasonSel;
+
+      if (editId) {
+        const entry = cls.rewardsData.history.find(h => h.id === editId);
+        if (!entry) return;
+        const targetStudent = cls.students.find(s => s.id === document.getElementById('rw-point-student-id').value) || cls.students.find(s => s.id === entry.studentId);
+        const oldDelta = entry.delta;
+        entry.studentId = targetStudent ? targetStudent.id : entry.studentId;
+        entry.studentName = targetStudent ? targetStudent.name : entry.studentName;
+        entry.delta = delta;
+        entry.recordedDate = recordedDate;
+        entry.reason = reason;
+        entry.note = note;
+        entry.editedAt = nowThaiStamp();
+        cls.rewardsData.auditLog.push({ id: 'aud-' + Date.now(), action: 'edit', entryId, studentName: entry.studentName, fromDelta: oldDelta, toDelta: delta, timestamp: nowThaiStamp() });
+        showToast('แก้ไขรายการคะแนนและคำนวณยอดสะสมใหม่แล้ว');
+      } else if (mode === 'class') {
+        cls.students.forEach(st => {
+          cls.rewardsData.history.push({ id: 'rwh-' + Date.now() + '-' + st.id, recordedDate, timestamp: nowThaiStamp(), studentId: st.id, studentName: st.name, delta, reason, note, voided: false });
+        });
+        showToast(`บันทึก ${delta > 0 ? `+${delta}` : delta} แต้มให้นักเรียนทั้งห้องแล้ว`);
+      } else if (mode === 'multi') {
+        const checkedIds = Array.from(document.querySelectorAll('.rw-multi-chk:checked')).map(el => el.value);
+        if (!checkedIds.length) { showToast('กรุณาเลือกนักเรียนอย่างน้อย 1 คน', 'error'); return; }
+        checkedIds.forEach(sid => {
+          const st = cls.students.find(s => s.id === sid);
+          if (st) cls.rewardsData.history.push({ id: 'rwh-' + Date.now() + '-' + st.id, recordedDate, timestamp: nowThaiStamp(), studentId: st.id, studentName: st.name, delta, reason, note, voided: false });
+        });
+        showToast(`บันทึกคะแนนให้ ${checkedIds.length} คนแล้ว`);
+      } else {
+        const st = cls.students.find(s => s.id === document.getElementById('rw-point-student-id').value);
+        if (!st) return;
+        cls.rewardsData.history.push({ id: 'rwh-' + Date.now(), recordedDate, timestamp: nowThaiStamp(), studentId: st.id, studentName: st.name, delta, reason, note, voided: false });
+        showToast(`บันทึกคะแนนให้ ${st.name} แล้ว`);
+      }
+
+      persistState();
+      closeModal('modal-rewards-points');
+      renderAll();
+    }
+
+    function openRewardItemModal(rewardId = '') {
+      const cls = getActiveClass();
+      ensureClassroomRewardsState(cls);
+      const item = rewardId ? cls.rewardsData.rewards.find(r => r.id === rewardId) : null;
+      document.getElementById('rw-item-id').value = item ? item.id : '';
+      document.getElementById('rw-item-modal-title').textContent = item ? 'แก้ไขข้อตกลง / รางวัล' : 'เพิ่มข้อตกลง / รางวัลห้องเรียน';
+      document.getElementById('rw-item-emoji').value = item ? item.emoji : '🤝';
+      document.getElementById('rw-item-name').value = item ? item.name : '';
+      document.getElementById('rw-item-desc').value = item ? item.description : '';
+      document.getElementById('rw-item-cost').value = item ? item.cost : 15;
+      document.getElementById('rw-item-stock').value = item ? item.stock : 10;
+      document.getElementById('rw-item-limit').value = item ? (item.perStudentLimit || 0) : 0;
+      document.getElementById('rw-item-category').value = item ? (item.category || 'ข้อตกลงห้องเรียน') : 'ข้อตกลงห้องเรียน';
+      document.getElementById('rw-item-audience').value = item ? (item.audience || 'ทั้งห้อง') : 'ทั้งห้อง';
+      document.getElementById('rw-item-condition').value = item ? (item.condition || '') : '';
+      document.getElementById('rw-item-window').value = item ? (item.windowLabel || '') : '';
+      document.getElementById('rw-item-active').value = item ? String(item.active) : 'true';
+      openModal('modal-reward-item');
+    }
+
+    function saveRewardItemForm(e) {
+      e.preventDefault();
+      const cls = getActiveClass();
+      ensureClassroomRewardsState(cls);
+      const id = document.getElementById('rw-item-id').value;
+      const payload = {
+        id: id || ('rw-' + Date.now()),
+        emoji: document.getElementById('rw-item-emoji').value.trim() || '🎁',
+        name: document.getElementById('rw-item-name').value.trim(),
+        description: document.getElementById('rw-item-desc').value.trim(),
+        cost: Math.max(1, parseInt(document.getElementById('rw-item-cost').value, 10) || 1),
+        stock: Math.max(0, parseInt(document.getElementById('rw-item-stock').value, 10) || 0),
+        perStudentLimit: Math.max(0, parseInt(document.getElementById('rw-item-limit').value, 10) || 0),
+        category: document.getElementById('rw-item-category').value,
+        audience: document.getElementById('rw-item-audience').value,
+        condition: document.getElementById('rw-item-condition').value.trim(),
+        windowLabel: document.getElementById('rw-item-window').value.trim(),
+        active: document.getElementById('rw-item-active').value === 'true'
+      };
+      if (!payload.name) return;
+      if (id) {
+        const idx = cls.rewardsData.rewards.findIndex(r => r.id === id);
+        if (idx >= 0) cls.rewardsData.rewards[idx] = payload;
+      } else {
+        cls.rewardsData.rewards.push(payload);
+      }
+      persistState();
+      closeModal('modal-reward-item');
+      renderAll();
+      showToast('บันทึกข้อตกลงรางวัลห้องเรียนแล้ว');
+    }
+
+    function openRedeemModal(rewardId) {
+      const cls = getActiveClass();
+      ensureClassroomRewardsState(cls);
+      const item = cls.rewardsData.rewards.find(r => r.id === rewardId);
+      if (!item) return;
+      document.getElementById('rw-redeem-reward-id').value = item.id;
+      document.getElementById('rw-redeem-summary').innerHTML = `
+        <div class="font-bold">${escapeHTML(item.emoji)} ${escapeHTML(item.name)} • ใช้ ${item.cost} แต้ม</div>
+        <div>เงื่อนไข: ${escapeHTML(item.condition || 'ตามข้อตกลงห้อง')} • คงเหลือ ${item.stock} สิทธิ์</div>
+      `;
+      document.getElementById('rw-redeem-student-id').innerHTML = cls.students.map((st, idx) => {
+        const stats = getStudentRewardsStats(cls, st, idx);
+        return `<option value="${st.id}">${st.no}. ${escapeHTML(st.name)} (พร้อมแลก: ${stats.currentPoints} แต้ม)</option>`;
+      }).join('');
+      openModal('modal-redeem-reward');
+    }
+
+    function submitRedeemRewardForm(e) {
+      e.preventDefault();
+      const cls = getActiveClass();
+      ensureClassroomRewardsState(cls);
+      const item = cls.rewardsData.rewards.find(r => r.id === document.getElementById('rw-redeem-reward-id').value);
+      const stIdx = cls.students.findIndex(s => s.id === document.getElementById('rw-redeem-student-id').value);
+      const st = cls.students[stIdx];
+      if (!item || !st) return;
+      const stats = getStudentRewardsStats(cls, st, stIdx);
+      if (!item.active || item.stock <= 0 || stats.currentPoints < item.cost) {
+        showToast('แต้มไม่เพียงพอ สิทธิ์หมด หรือรางวัลปิดชั่วคราว', 'error');
+        return;
+      }
+      if (item.perStudentLimit > 0) {
+        const usedCount = (cls.rewardsData.history || []).filter(h => !h.voided && h.studentId === st.id && h.rewardId === item.id).length;
+        if (usedCount >= item.perStudentLimit) {
+          showToast(`นักเรียนใช้สิทธิ์แลกข้อตกลงนี้ครบ ${item.perStudentLimit} ครั้งแล้ว`, 'error');
+          return;
+        }
+      }
+      item.stock--;
+      cls.rewardsData.history.push({
+        id: 'rwh-' + Date.now(),
+        rewardId: item.id,
+        recordedDate: getTodayISO(),
+        timestamp: nowThaiStamp(),
+        studentId: st.id,
+        studentName: st.name,
+        delta: -item.cost,
+        reason: `แลกรางวัลตามข้อตกลง: ${item.name}`,
+        note: item.condition || '',
+        voided: false
+      });
+      persistState();
+      closeModal('modal-redeem-reward');
+      renderAll();
+      showToast(`${st.name} แลก "${item.name}" แล้ว`);
+    }
+
+    function openMonsterCustomizeModal(studentId) {
+      const cls = getActiveClass();
+      const stIdx = cls.students.findIndex(s => s.id === studentId);
+      const st = cls.students[stIdx];
+      if (!st) return;
+      const mon = ensureStudentMonster(cls, st, stIdx);
+      document.getElementById('rw-monster-student-id').value = st.id;
+      document.getElementById('rw-monster-custom-name').value = mon.monsterName;
+      document.getElementById('rw-monster-species-select').innerHTML = MONSTER_SPECIES.map(sp => `<option value="${sp.id}" ${sp.id === mon.speciesId ? 'selected' : ''}>${escapeHTML(sp.name)}</option>`).join('');
+      openModal('modal-monster-customize');
+    }
+
+    function saveMonsterCustomizeForm(e) {
+      e.preventDefault();
+      const cls = getActiveClass();
+      const stIdx = cls.students.findIndex(s => s.id === document.getElementById('rw-monster-student-id').value);
+      const st = cls.students[stIdx];
+      if (!st) return;
+      const mon = ensureStudentMonster(cls, st, stIdx);
+      mon.monsterName = document.getElementById('rw-monster-custom-name').value.trim() || mon.monsterName;
+      mon.speciesId = document.getElementById('rw-monster-species-select').value;
+      persistState();
+      closeModal('modal-monster-customize');
+      renderAll();
+      showToast('บันทึกชื่อและสายพันธุ์ตัวละครแล้ว');
+    }
+
+    let importRawRows = [], importPreviewItems = [];
+    function openImportModal() {
+      document.getElementById('import-target-class').innerHTML = state.classrooms.map(c => `<option value="${c.id}" ${c.id === state.activeClassId ? 'selected' : ''}>${escapeHTML(formatClassDisplayName(c))}</option>`).join('');
+      importRawRows = []; importPreviewItems = [];
+      document.getElementById('import-confirm-btn').disabled = true;
+      document.getElementById('import-preview-box').innerHTML = `<div class="p-8 text-center text-xs sm:text-sm text-slate-400">เลือกไฟล์ Excel (.xlsx, .csv) หรือดาวน์โหลด Template</div>`;
+      openModal('modal-import');
+    }
+
+    function triggerImportFilePicker() { document.getElementById('import-file-input').click(); }
+
+    function downloadTemplate(format = 'xlsx') {
+      const rows = [['เลขที่', 'รหัสนักเรียน', 'ชื่อ-นามสกุล'], [1, '69501', 'ด.ช.ภูมิพัฒน์ ใจสว่าง'], [2, '69502', 'ด.ญ.ณัฐณิชา สุขใจ']];
+      if (format === 'csv' || typeof XLSX === 'undefined') {
+        const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+        triggerDownloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), 'Template_รายชื่อนักเรียน_KRUREEN.csv');
+      } else {
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'รายชื่อ');
+        XLSX.writeFile(wb, 'Template_รายชื่อนักเรียน_KRUREEN.xlsx');
+      }
+      showToast('ดาวน์โหลด Template แล้ว');
+    }
+
+    function triggerDownloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    async function handleImportFileSelected(event) {
+      const file = event.target.files?.[0];
+      event.target.value = '';
+      if (!file) return;
+      document.getElementById('import-file-name').textContent = file.name;
+      try {
+        const data = await file.arrayBuffer();
+        const wb = XLSX.read(data, { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+        importRawRows = rows.slice(1).filter(r => r.some(c => String(c || '').trim() !== ''));
+        rebuildPreviewFromMapping();
+      } catch {
+        showToast('ไม่สามารถอ่านไฟล์ได้', 'error');
+      }
+    }
+
+    function rebuildPreviewFromMapping() {
+      const targetId = document.getElementById('import-target-class')?.value || state.activeClassId;
+      const cls = state.classrooms.find(c => c.id === targetId) || getActiveClass();
+      const usedNos = new Set(cls.students.map(s => Number(s.no)));
+      let nextNo = cls.students.reduce((m, s) => Math.max(m, Number(s.no) || 0), 0) + 1;
+      importPreviewItems = importRawRows.map(r => {
+        const parsedNo = parseInt(r[0], 10);
+        let no = Number.isFinite(parsedNo) && parsedNo > 0 ? parsedNo : null;
+        if (no === null) { while (usedNos.has(nextNo)) nextNo++; no = nextNo++; }
+        const code = String(r[1] || '-').trim() || '-';
+        const name = String(r[2] || '').trim();
+        return { no, code, name, valid: !!name };
+      });
+      const validItems = importPreviewItems.filter(i => i.valid);
+      document.getElementById('import-confirm-btn').disabled = validItems.length === 0;
+      document.getElementById('import-preview-box').innerHTML = `
+        <div class="overflow-x-auto max-h-60"><table class="w-full text-left text-xs"><thead><tr class="bg-slate-50 border-b"><th class="p-2">เลขที่</th><th class="p-2">รหัส</th><th class="p-2">ชื่อ-นามสกุล</th><th class="p-2">สถานะ</th></tr></thead><tbody>
+          ${importPreviewItems.map(i => `<tr class="border-b"><td class="p-2 font-bold">${i.no}</td><td class="p-2">${escapeHTML(i.code)}</td><td class="p-2">${escapeHTML(i.name || '(ว่าง)')}</td><td class="p-2">${i.valid ? '<span class="text-emerald-700 font-semibold">พร้อมนำเข้า</span>' : '<span class="text-rose-600 font-semibold">ชื่อว่าง</span>'}</td></tr>`).join('')}
+        </tbody></table></div>
+      `;
+    }
+
+    function confirmImportStudents() {
+      const cls = state.classrooms.find(c => c.id === document.getElementById('import-target-class').value) || getActiveClass();
+      const valid = importPreviewItems.filter(i => i.valid);
+      valid.forEach((item, idx) => {
+        const id = 'st-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5);
+        const st = { id, no: item.no, code: item.code, name: item.name, note: '' };
+        cls.students.push(st);
+        cls.attendance[id] = {};
+        cls.sessions.forEach(s => { cls.attendance[id][s.id] = 'P'; });
+        cls.submissions[id] = {};
+        cls.assignments.forEach(a => { cls.submissions[id][a.id] = { status: 'missing', score: null, updatedAt: '' }; });
+        ensureStudentMonster(cls, st, idx);
+      });
+      cls.students.sort((a, b) => a.no - b.no);
+      persistState();
+      closeModal('modal-import');
+      renderAll();
+      showToast(`นำเข้า ${valid.length} รายชื่อสำเร็จ`);
+    }
+
+    function openExportModal() { openModal('modal-export'); }
+
+    function executeExport(format) {
+      const cls = getActiveClass();
+      const headers = ['เลขที่', 'รหัสนักเรียน', 'ชื่อ-นามสกุล', 'คะแนนรวม'];
+      const rows = cls.students.map(s => [s.no, s.code, s.name, calculateStudentTotalScore(cls, s.id)]);
+      const filename = `รายงาน_${formatClassDisplayName(cls).replace(/\s+/g, '-')}`;
+      if (format === 'json') {
+        triggerDownloadBlob(new Blob([JSON.stringify({ title: filename, rows }, null, 2)], { type: 'application/json' }), `${filename}.json`);
+      } else if (format === 'csv' || typeof XLSX === 'undefined') {
+        const csv = '\uFEFF' + [headers, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+        triggerDownloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), `${filename}.csv`);
+      } else if (format === 'xlsx') {
+        const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'รายงาน');
+        XLSX.writeFile(wb, `${filename}.xlsx`);
+      } else {
+        window.print();
+      }
+      showToast(`ส่งออกข้อมูล (${format.toUpperCase()}) แล้ว`);
+    }
+
+    function openSettingsModal(mode = 'app') {
+      document.getElementById('settings-modal-title').textContent = mode === 'account' ? 'ตั้งค่าบัญชีผู้ใช้งาน' : 'ตั้งค่าแอป KRUREEN';
+      document.getElementById('settings-teacher-name').value = state.settings.teacherName || '';
+      document.getElementById('settings-school-name').value = state.settings.schoolName || '';
+      openModal('modal-settings');
+    }
+
+    function saveAppSettings(e) {
+      e.preventDefault();
+      state.settings.teacherName = document.getElementById('settings-teacher-name').value.trim() || 'ครูรีน KRUREEN';
+      state.settings.schoolName = document.getElementById('settings-school-name').value.trim();
+      persistState();
+      closeModal('modal-settings');
+      renderHeaderAndSelector();
+      showToast('บันทึกการตั้งค่าแล้ว');
+    }
+
+    async function resetAllDemoData() {
+      const ok = await showConfirmDialog({ title: 'ยืนยันการรีเซ็ตข้อมูล', message: 'ต้องการล้างข้อมูลทั้งหมดกลับเป็นค่าเริ่มต้นหรือไม่?', okText: 'รีเซ็ตทั้งหมด', danger: true });
+      if (!ok) return;
+      state = createInitialState();
+      localStorage.removeItem(STORAGE_KEY);
+      closeModal('modal-settings');
+      renderAll();
+      showToast('รีเซ็ตข้อมูลแล้ว');
+    }
+
+    function renderHeaderAndSelector() {
+      renderBrandLogo();
+      document.getElementById('teacher-badge').textContent = state.settings.teacherName || 'ผู้ช่วยคุณครู';
+      document.getElementById('header-subtitle').textContent = state.settings.schoolName ? `${state.settings.schoolName} • แตะเพื่อกลับหน้าแรก` : 'แอปผู้ช่วยครูและจัดการชั้นเรียน • แตะเพื่อกลับหน้าแรก';
+      const select = document.getElementById('classroom-select');
+      select.innerHTML = state.classrooms.map(c => `<option value="${escapeHTML(c.id)}" ${c.id === state.activeClassId ? 'selected' : ''}>${escapeHTML(formatClassDisplayName(c))}</option>`).join('');
+
+      const banner = document.getElementById('classroom-banner-section');
+      const searchBar = document.getElementById('search-and-data-bar');
+
+      if (state.viewMode === 'home') {
+        banner.classList.add('hidden');
+        searchBar.classList.add('hidden');
+      } else {
+        banner.classList.remove('hidden');
+        const cls = getActiveClass();
+        document.getElementById('current-class-title').textContent = cls.name;
+        const gradeBadge = document.getElementById('current-class-grade');
+        if (cls.grade) { gradeBadge.textContent = cls.grade; gradeBadge.classList.remove('hidden'); } else { gradeBadge.classList.add('hidden'); }
+        document.getElementById('current-class-term').textContent = cls.term;
+        document.getElementById('current-class-desc').textContent = cls.description || '';
+
+        ['attendance', 'assignments', 'summary', 'assistant', 'rewards'].forEach(t => {
+          const btn = document.getElementById(`tab-${t}`);
+          if (!btn) return;
+          btn.className = t === state.activeTab
+            ? 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition cursor-pointer bg-white text-indigo-600 shadow-sm'
+            : 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 transition cursor-pointer text-slate-600 hover:text-slate-900';
+        });
+
+        if (state.activeTab === 'assistant' || state.activeTab === 'rewards') {
+          searchBar.classList.add('hidden');
+        } else {
+          searchBar.classList.remove('hidden');
+          searchBar.classList.add('flex');
+        }
+      }
+    }
+
+    function renderStats() {
+      if (state.viewMode !== 'classroom') return;
+      const cls = getActiveClass();
+      const totalStudents = cls.students.length;
+      const selectedDate = cls.selectedAttendanceDate || getTodayISO();
+      const targetSession = cls.sessions.find(s => s.date === selectedDate) || cls.sessions[cls.sessions.length - 1];
+      let presentCount = 0;
+      if (targetSession) {
+        cls.students.forEach(st => {
+          const stStatus = cls.attendance[st.id]?.[targetSession.id];
+          if (stStatus === 'P' || stStatus === 'L') presentCount++;
+        });
+      }
+      let missingCount = 0;
+      cls.students.forEach(st => cls.assignments.forEach(a => {
+        const sub = cls.submissions[st.id]?.[a.id];
+        if (!sub || sub.status === 'missing') missingCount++;
+      }));
+      document.getElementById('stats-cards').innerHTML = `
+        <div class="px-3.5 py-2.5 rounded-2xl bg-indigo-50/80 border border-indigo-100"><div class="text-[11px] font-medium text-indigo-600">นักเรียนทั้งหมด</div><div class="text-lg font-bold text-indigo-950 mt-0.5">${totalStudents} <span class="text-xs font-normal">คน</span></div></div>
+        <div class="px-3.5 py-2.5 rounded-2xl bg-emerald-50/80 border border-emerald-100"><div class="text-[11px] font-medium text-emerald-600">เข้าเรียน (${escapeHTML(formatThaiShortDate(selectedDate))})</div><div class="text-lg font-bold text-emerald-950 mt-0.5">${presentCount}/${totalStudents} <span class="text-xs font-normal">คน</span></div></div>
+        <div class="px-3.5 py-2.5 rounded-2xl bg-rose-50/80 border border-rose-100"><div class="text-[11px] font-medium text-rose-600">งานค้างส่งรวม</div><div class="text-lg font-bold text-rose-950 mt-0.5">${missingCount} <span class="text-xs font-normal">รายการ</span></div></div>
+        <div class="px-3.5 py-2.5 rounded-2xl bg-slate-100/90 border border-slate-200/70"><div class="text-[11px] font-medium text-slate-600">คะแนนเก็บเต็ม</div><div class="text-lg font-bold text-slate-900 mt-0.5">${calculateMaxTotalScore(cls)} <span class="text-xs font-normal">คะแนน</span></div></div>
+      `;
+    }
+
+    function renderToolbar() {
+      if (state.viewMode !== 'classroom') return;
+      const toolbar = document.getElementById('toolbar-actions');
+      const cls = getActiveClass();
+      if (state.activeTab === 'attendance') {
+        const ses = cls.sessions.find(s => s.date === (cls.selectedAttendanceDate || getTodayISO()));
+        toolbar.innerHTML = `
+          <button type="button" onclick="markAllPresent('${ses?.id || ''}')" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"><i data-lucide="check-check" class="w-3.5 h-3.5"></i><span>มาครบทั้งห้อง</span></button>
+          <button type="button" onclick="saveAttendanceForSelectedDate()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm cursor-pointer"><i data-lucide="save" class="w-3.5 h-3.5"></i><span>บันทึกเช็คชื่อ</span></button>
+        `;
+      } else if (state.activeTab === 'assignments') {
+        toolbar.innerHTML = `<button type="button" onclick="openAddAssignmentModal()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold flex items-center gap-1.5 shadow-sm cursor-pointer"><i data-lucide="file-plus-2" class="w-3.5 h-3.5"></i><span>สร้างชิ้นงานใหม่</span></button>`;
+      } else if (state.activeTab === 'rewards') {
+        toolbar.innerHTML = `
+          <button type="button" onclick="openRewardsPointModal('single', null, 1)" class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold cursor-pointer">+1 รายบุคคล</button>
+          <button type="button" onclick="openRewardsPointModal('multi', null, 2)" class="px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-bold cursor-pointer">หลายคนพร้อมกัน</button>
+          <button type="button" onclick="openRewardsPointModal('class', null, 3)" class="px-3 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer"><i data-lucide="users" class="w-3.5 h-3.5"></i><span>ทั้งห้อง</span></button>
+        `;
+      } else {
+        toolbar.innerHTML = `<button type="button" onclick="window.print()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer"><i data-lucide="printer" class="w-3.5 h-3.5"></i><span>พิมพ์หน้านี้</span></button>`;
+      }
+      lucide.createIcons();
+    }
+
+    function renderCurrentView() {
+      const container = document.getElementById('workspace-container');
+      if (state.viewMode === 'home') {
+        renderHomeDashboard(container);
+        lucide.createIcons();
+        return;
+      }
+      const cls = getActiveClass();
+      const students = getFilteredStudents(cls);
+      if (state.activeTab === 'assistant') renderTeacherAssistant(container, cls, false);
+      else if (state.activeTab === 'rewards') renderKrureenRewardsView(container, cls);
+      else if (state.activeTab === 'attendance') renderAttendanceTable(container, cls, students);
+      else if (state.activeTab === 'assignments') renderAssignmentsTable(container, cls, students);
+      else renderSummaryTable(container, cls, students);
+      lucide.createIcons();
+    }
+
+    function renderAttendanceTable(container, cls, students) {
+      const selectedDate = cls.selectedAttendanceDate || getTodayISO();
+      const todayIso = getTodayISO();
+      const isExistingRecord = hasRecordedAttendanceForDate(cls, selectedDate);
+      const targetSession = ensureSessionForDate(cls, selectedDate, '', true);
+
+      const recordedChips = (cls.recordedDates || []).slice().sort((a, b) => b.localeCompare(a)).slice(0, 6).map(iso => `
+        <button type="button" onclick="handleAttendanceDatePickerChange('${iso}')"
+          class="px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${iso === selectedDate ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 hover:bg-slate-100 border-slate-200'}">
+          ${escapeHTML(formatThaiShortDate(iso))}
+        </button>
+      `).join('');
+
+      const datePickerBarHtml = `
+        <div class="p-4 bg-gradient-to-r from-indigo-50/70 via-white to-slate-50 border-b border-slate-200 space-y-3 no-print">
+          <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="shiftAttendanceDateByDays(-1)" class="p-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+              <input id="attendance-date-picker" type="date" value="${escapeHTML(selectedDate)}" onchange="handleAttendanceDatePickerChange(this.value)"
+                class="px-3.5 py-2 rounded-xl border border-indigo-200 bg-white text-xs sm:text-sm font-semibold text-slate-800 cursor-pointer" />
+              <button type="button" onclick="shiftAttendanceDateByDays(1)" class="p-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 cursor-pointer"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+              <button type="button" onclick="jumpAttendanceDateToToday()" class="px-3 py-2 rounded-xl text-xs font-bold border cursor-pointer ${selectedDate === todayIso ? 'bg-indigo-100 text-indigo-700 border-indigo-200' : 'bg-white hover:bg-indigo-50 text-indigo-600 border-indigo-200'}">วันนี้</button>
+              <button type="button" onclick="openAddSessionModal()" class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1 cursor-pointer"><i data-lucide="calendar-plus" class="w-3.5 h-3.5 text-indigo-600"></i><span>ป้ายกำกับวัน</span></button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="text-xs sm:text-sm font-bold text-slate-900">วันที่เลือก: <span class="text-indigo-700">${escapeHTML(formatThaiFullDate(selectedDate))}</span></div>
+              ${hasUnsavedAttendanceChanges
+                ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">ยังไม่บันทึกการแก้ไข</span>`
+                : isExistingRecord
+                  ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">มีข้อมูลเดิม (แก้ไขย้อนหลังได้)</span>`
+                  : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-700 border border-sky-200">วันที่ใหม่ • พร้อมบันทึก</span>`
+              }
+            </div>
+          </div>
+          ${recordedChips ? `<div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500"><span>วันที่เคยเช็คชื่อ:</span>${recordedChips}</div>` : ''}
+        </div>
+      `;
+
+      const rowsHtml = students.length === 0
+        ? `<tr><td colspan="3" class="p-10 text-center text-slate-500 text-sm">ไม่พบรายชื่อนักเรียน</td></tr>`
+        : students.map(st => {
+            const code = cls.attendance[st.id]?.[targetSession.id] || 'P';
+            const meta = ATTENDANCE_META[code] || ATTENDANCE_META.P;
+            return `
+              <tr class="hover:bg-indigo-50/30 transition group">
+                <td class="px-3 sm:px-4 py-3 border-b border-slate-100">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">${st.no}</span>
+                    <div>
+                      <div class="text-xs sm:text-sm font-semibold text-slate-800">${escapeHTML(st.name)}</div>
+                      <div class="text-[11px] text-slate-400">รหัส ${escapeHTML(st.code)}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="px-3 py-2.5 text-center border-b border-slate-100">
+                  <button type="button" onclick="cycleAttendance('${st.id}', '${targetSession.id}')" class="px-3 py-1.5 rounded-xl border text-xs font-semibold transition active:scale-95 cursor-pointer ${meta.badge}">
+                    ${meta.label}
+                  </button>
+                </td>
+                <td class="px-3 py-2.5 text-right border-b border-slate-100 no-print">
+                  <div class="inline-flex items-center gap-1">
+                    <button type="button" onclick="openEditStudentModal('${st.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 cursor-pointer"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                    <button type="button" onclick="confirmDeleteStudent('${st.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 cursor-pointer"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join('');
+
+      container.innerHTML = datePickerBarHtml + `
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">
+                <th class="px-3 sm:px-4 py-3">เลขที่ / ชื่อ-นามสกุล</th>
+                <th class="px-3 py-3 text-center">สถานะ (${escapeHTML(formatThaiShortDate(selectedDate))})</th>
+                <th class="px-3 py-3 text-right no-print">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderAssignmentsTable(container, cls, students) {
+      if (cls.assignments.length === 0) {
+        container.innerHTML = `<div class="p-12 text-center text-sm text-slate-500">ยังไม่มีชิ้นงานในรายวิชานี้ กด "สร้างชิ้นงานใหม่" เพื่อเริ่มต้น</div>`;
+        return;
+      }
+      const headerCols = cls.assignments.map(asg => `
+        <th class="px-3 py-3 text-center border-b border-slate-200 bg-slate-50 min-w-[162px]">
+          <div class="flex items-center justify-center gap-1">
+            <span class="text-xs font-bold text-slate-800 truncate">${escapeHTML(asg.title)}</span>
+            <button type="button" onclick="openEditAssignmentModal('${asg.id}')" class="p-1 rounded text-slate-400 hover:text-indigo-600 cursor-pointer"><i data-lucide="pencil" class="w-3 h-3"></i></button>
+            <button type="button" onclick="confirmDeleteAssignment('${asg.id}')" class="p-1 rounded text-slate-400 hover:text-rose-600 cursor-pointer"><i data-lucide="trash-2" class="w-3 h-3"></i></button>
+          </div>
+          <div class="text-[11px] font-medium text-indigo-600 mt-0.5">เต็ม ${asg.maxScore} • ส่ง ${escapeHTML(asg.dueDate)}</div>
+        </th>
+      `).join('');
+
+      const bodyRows = students.map(st => {
+        const cells = cls.assignments.map(asg => {
+          const sub = cls.submissions[st.id]?.[asg.id] || { status: 'missing', score: null };
+          const meta = SUBMISSION_META[sub.status] || SUBMISSION_META.missing;
+          const scoreVal = typeof sub.score === 'number' ? sub.score : '';
+          return `
+            <td class="px-2.5 py-2.5 border-b border-slate-100">
+              <div class="flex items-center justify-center gap-1.5">
+                <button type="button" onclick="cycleSubmissionStatus('${st.id}', '${asg.id}')" class="px-2 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer ${meta.badge}">${meta.label}</button>
+                <input type="number" step="0.5" min="0" max="${asg.maxScore}" value="${scoreVal}" onchange="updateSubmissionScore('${st.id}', '${asg.id}', this.value)" class="w-14 px-1.5 py-1 text-center text-xs font-semibold rounded-lg border border-slate-200" />
+              </div>
+            </td>
+          `;
+        }).join('');
+        return `
+          <tr>
+            <td class="sticky-col bg-white px-3 sm:px-4 py-3 border-b border-slate-100 border-r border-slate-200/70 text-xs sm:text-sm font-semibold">${st.no}. ${escapeHTML(st.name)}</td>
+            ${cells}
+            <td class="px-3 py-2.5 text-center border-b border-slate-100 bg-indigo-50/40 font-bold text-xs sm:text-sm text-indigo-900"><span id="total-score-${st.id}">${calculateStudentTotalScore(cls, st.id)}</span>/${calculateMaxTotalScore(cls)}</td>
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `<div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr><th class="sticky-col bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-600 border-b border-slate-200">นักเรียน</th>${headerCols}<th class="px-3 py-3 text-center text-xs font-semibold text-indigo-800 border-b border-slate-200 bg-indigo-50/70">รวม</th></tr></thead><tbody>${bodyRows}</tbody></table></div>`;
+    }
+
+    function renderSummaryTable(container, cls, students) {
+      const maxTotal = calculateMaxTotalScore(cls);
+      const totalSessions = cls.sessions.length || 1;
+      const rows = students.map(st => {
+        let present = 0;
+        cls.sessions.forEach(ses => {
+          const val = cls.attendance[st.id]?.[ses.id] || 'P';
+          if (val === 'P' || val === 'L') present++;
+        });
+        const attendRate = Math.round((present / totalSessions) * 100);
+        const totalScore = calculateStudentTotalScore(cls, st.id);
+        return `
+          <tr>
+            <td class="px-4 py-3 border-b border-slate-100 text-xs sm:text-sm font-semibold">${st.no}. ${escapeHTML(st.name)}</td>
+            <td class="px-3 py-3 text-center border-b border-slate-100 text-xs font-bold text-emerald-700">${attendRate}%</td>
+            <td class="px-4 py-3 text-right border-b border-slate-100 text-xs sm:text-sm font-bold text-indigo-700">${totalScore} / ${maxTotal}</td>
+          </tr>
+        `;
+      }).join('');
+      container.innerHTML = `<div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead><tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600"><th class="px-4 py-3">นักเรียน</th><th class="px-3 py-3 text-center">% เข้าเรียน</th><th class="px-4 py-3 text-right">คะแนนรวม</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    }
+
+    function renderAll() {
+      renderHeaderAndSelector();
+      renderSidebar();
+      renderStats();
+      renderToolbar();
+      renderCurrentView();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadPersistedState();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
